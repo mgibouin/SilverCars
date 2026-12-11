@@ -1,0 +1,1357 @@
+CITADINE PEBBLE — INVENTAIRE COMPLET DES COMMANDES DU COCKPIT
+Fichier : citadine_pebble_cockpit_v30.blend
+80 commandes, 14 autres éléments actionnables, 64 anneaux LED, 38 témoins d'état
+
+COMMENT LES COMMANDES S'ALLUMENT
+- Pictogrammes (ICON_) : blancs, rétroéclairés dès que le cockpit est sous tension.
+- Anneaux LED (HALO_) : 0,5 mm autour de chaque commande, éteints et sans couleur dans le fichier. Le prototype choisit leur couleur et leur intensité (matériau MAT_HALO_<ID>). Usage proposé : veilleuse douce au contact, plus vive quand la main approche ou que l'assistant guide vers la commande.
+- Témoins d'état (TT_) : petite LED sur la touche, qui s'allume dans sa couleur quand la fonction est active (rouge = sécurité/alerte, ambre = à surveiller, vert = actif, bleu = assistant IA, blanc = information).
+- Assistant IA (volant et console) : anneau bleu allumé en permanence.
+- Micro de l'écran central : souligné en bleu avec une pastille verte pendant l'interaction ; pastille rouge et pas de soulignement quand il est éteint ou inactif.
+- Écran central : l'affichage s'éclaire de lui-même ; les fonctions actives sont en cyan, la chauffe des sièges en orange.
+
+======================================================================
+VOLANT (15)
+Branches gauche et droite et moyeu du volant (tournent avec le volant)
+======================================================================
+
+■ Régulateur de vitesse — CTRL_CRUISE
+  Où : Branche gauche, colonne côté moyeu, en haut (X 0,25 / Y 0,47 / Z 0,87 m)
+  Type : Touche à appui (bouton-poussoir)
+  Comment on l'utilise : Appui du pouce sur la touche (marche / arrêt)
+  Modes (4) :
+   • Veille — 1er appui → Régulateur prêt : la vitesse se mémorise ensuite avec SET+ ou SET−
+   • Actif — SET+ ou SET− après la mise en veille → La voiture tient la vitesse mémorisée (adaptatif : garde aussi la distance avec le véhicule devant)
+   • Suspendu — CANCEL ou appui sur le frein → Régulation coupée, vitesse gardée en mémoire (reprise avec RES)
+   • Arrêt — 2e appui → Régulateur coupé, mémoire effacée
+  Lumière :
+   • Pictogramme rétroéclairé blanc (ICON_CRUISE)
+   • Anneau LED HALO_CRUISE (anneau LED de 0,5 mm qui suit le contour de la commande) : éteint (force 0), sans couleur (émission blanche neutre)
+   • Témoin vert TT_CRUISE : éteint (force 0)
+     Quand : Témoin vert allumé tant que le régulateur est en veille ou actif
+  Modifié : v16 : anneau LED 0,5 mm éteint et sans couleur ajouté
+
+■ Limiteur de vitesse — CTRL_LIMITER
+  Où : Branche gauche, colonne extérieure, en haut (X 0,25 / Y 0,49 / Z 0,87 m)
+  Type : Touche à appui (bouton-poussoir)
+  Comment on l'utilise : Appui du pouce (marche / arrêt)
+  Modes (4) :
+   • Actif — 1er appui puis SET+/SET− → La voiture ne dépasse pas la vitesse réglée
+   • Dépassement volontaire (kick-down) — Enfoncer l'accélérateur au-delà du point dur → Limitation levée momentanément, elle revient sous la vitesse réglée
+   • Suspendu — CANCEL → Limitation suspendue, vitesse gardée en mémoire
+   • Arrêt — 2e appui → Limiteur coupé
+  Lumière :
+   • Pictogramme rétroéclairé blanc (ICON_LIMITER)
+   • Anneau LED HALO_LIMITER (anneau LED de 0,5 mm qui suit le contour de la commande) : éteint (force 0), sans couleur (émission blanche neutre)
+   • Témoin ambre TT_LIMITER : éteint (force 0)
+     Quand : Témoin ambre allumé tant que le limiteur est actif
+  Modifié : v16 : anneau LED 0,5 mm éteint et sans couleur ajouté
+
+■ SET+ (vitesse +) — CTRL_SPEED_PLUS
+  Où : Branche gauche, colonne extérieure, au milieu (X 0,24 / Y 0,49 / Z 0,85 m)
+  Type : Touche à appui (bouton-poussoir)
+  Comment on l'utilise : Appui court ou appui long
+  Modes (4) :
+   • Mémoriser — Appui court, régulateur ou limiteur en veille → Mémorise la vitesse actuelle comme consigne
+   • +1 km/h — Appui court, fonction active → Augmente la consigne de 1 km/h
+   • Palier supérieur — Appui long → Monte au multiple de 5 ou 10 km/h suivant
+   • Vitesse lue — Appui quand un panneau est reconnu → Reprend la limitation lue par la caméra
+  Lumière :
+   • Pictogramme rétroéclairé blanc (ICON_SPEED_PLUS)
+   • Anneau LED HALO_SPEED_PLUS (anneau LED de 0,5 mm qui suit le contour de la commande) : éteint (force 0), sans couleur (émission blanche neutre)
+  Modifié : v16 : anneau LED 0,5 mm éteint et sans couleur ajouté
+
+■ SET− (vitesse −) — CTRL_SPEED_MINUS
+  Où : Branche gauche, colonne extérieure, en bas (X 0,23 / Y 0,49 / Z 0,84 m)
+  Type : Touche à appui (bouton-poussoir)
+  Comment on l'utilise : Appui court ou appui long
+  Modes (3) :
+   • Mémoriser — Appui court, régulateur ou limiteur en veille → Mémorise la vitesse actuelle
+   • −1 km/h — Appui court, fonction active → Diminue la consigne de 1 km/h
+   • Palier inférieur — Appui long → Descend au multiple de 5 ou 10 km/h précédent
+  Lumière :
+   • Pictogramme rétroéclairé blanc (ICON_SPEED_MINUS)
+   • Anneau LED HALO_SPEED_MINUS (anneau LED de 0,5 mm qui suit le contour de la commande) : éteint (force 0), sans couleur (émission blanche neutre)
+  Modifié : v16 : anneau LED 0,5 mm éteint et sans couleur ajouté
+
+■ RES (reprise) — CTRL_RES
+  Où : Branche gauche, colonne côté moyeu, au milieu (X 0,24 / Y 0,47 / Z 0,85 m)
+  Type : Touche à appui (bouton-poussoir)
+  Comment on l'utilise : Appui court
+  Modes (1) :
+   • Reprise — Appui après une suspension → Reprend la dernière vitesse mémorisée
+  Lumière :
+   • Pictogramme rétroéclairé blanc (ICON_RES)
+   • Anneau LED HALO_RES (anneau LED de 0,5 mm qui suit le contour de la commande) : éteint (force 0), sans couleur (émission blanche neutre)
+  Modifié : v16 : anneau LED 0,5 mm éteint et sans couleur ajouté
+
+■ CANCEL (suspension) — CTRL_CANCEL
+  Où : Branche gauche, colonne côté moyeu, en bas (X 0,24 / Y 0,47 / Z 0,84 m)
+  Type : Touche à appui (bouton-poussoir)
+  Comment on l'utilise : Appui court
+  Modes (1) :
+   • Suspension — Appui, régulateur ou limiteur actif → Suspend la fonction sans effacer la vitesse (même effet qu'un appui sur le frein)
+  Lumière :
+   • Pictogramme rétroéclairé blanc (ICON_CANCEL)
+   • Anneau LED HALO_CANCEL (anneau LED de 0,5 mm qui suit le contour de la commande) : éteint (force 0), sans couleur (émission blanche neutre)
+  Modifié : v16 : anneau LED 0,5 mm éteint et sans couleur ajouté
+
+■ Assistant IA / commande vocale (volant) — CTRL_VOICE
+  Où : Branche droite, colonne côté moyeu, en bas (X 0,24 / Y 0,29 / Z 0,84 m)
+  Type : Touche à appui (bouton-poussoir)
+  Comment on l'utilise : Appui court ou appui long
+  Modes (3) :
+   • Écoute — Appui court → L'assistant écoute la demande
+   • Interruption — Appui pendant que l'assistant parle → Coupe la réponse en cours
+   • Assistant du téléphone — Appui long → Lance l'assistant du téléphone connecté (CarPlay / Android Auto)
+  Lumière :
+   • Pictogramme rétroéclairé blanc (ICON_VOICE)
+   • Anneau bleu RING_LIGHT_VOICE : allumé en permanence, force 6
+   • Anneau LED HALO_VOICE (anneau LED de 0,5 mm qui suit le contour de la commande) : éteint (force 0), mais couleur de départ orange chaud au lieu de neutre
+   • Témoin bleu TT_VOICE : éteint (force 0)
+     Quand : Témoin bleu allumé pendant l'écoute
+  Modifié : v15 : anneau lumineux bleu permanent
+
+■ Volume + — CTRL_VOL_PLUS
+  Où : Branche droite, colonne côté moyeu, en haut (X 0,26 / Y 0,29 / Z 0,88 m)
+  Type : Touche à appui (bouton-poussoir)
+  Comment on l'utilise : Appui court ou maintenu
+  Modes (2) :
+   • +1 cran — Appui court → Monte le volume d'un cran
+   • Montée continue — Appui maintenu → Monte le volume tant qu'on appuie
+  Lumière :
+   • Pictogramme rétroéclairé blanc (ICON_VOL_PLUS)
+   • Anneau LED HALO_VOL_PLUS (anneau LED de 0,5 mm qui suit le contour de la commande) : éteint (force 0), sans couleur (émission blanche neutre)
+  Modifié : v16 : anneau LED 0,5 mm éteint et sans couleur ajouté
+
+■ Volume − — CTRL_VOL_MINUS
+  Où : Branche droite, colonne côté moyeu, au milieu (X 0,25 / Y 0,29 / Z 0,86 m)
+  Type : Touche à appui (bouton-poussoir)
+  Comment on l'utilise : Appui court ou maintenu
+  Modes (2) :
+   • −1 cran — Appui court → Baisse le volume d'un cran
+   • Baisse continue — Appui maintenu → Baisse le volume tant qu'on appuie
+  Lumière :
+   • Pictogramme rétroéclairé blanc (ICON_VOL_MINUS)
+   • Anneau LED HALO_VOL_MINUS (anneau LED de 0,5 mm qui suit le contour de la commande) : éteint (force 0), sans couleur (émission blanche neutre)
+  Modifié : v16 : anneau LED 0,5 mm éteint et sans couleur ajouté
+
+■ Piste / station suivante — CTRL_TRACK_NEXT
+  Où : Branche droite, colonne du milieu, en haut (X 0,25 / Y 0,27 / Z 0,88 m)
+  Type : Touche à appui (bouton-poussoir)
+  Comment on l'utilise : Appui court ou long
+  Modes (2) :
+   • Suivant — Appui court → Piste ou station suivante
+   • Avance rapide / recherche — Appui long → Avance rapide, ou recherche automatique de station
+  Lumière :
+   • Pictogramme rétroéclairé blanc (ICON_TRACK_NEXT)
+   • Anneau LED HALO_TRACK_NEXT (anneau LED de 0,5 mm qui suit le contour de la commande) : éteint (force 0), sans couleur (émission blanche neutre)
+  Modifié : v16 : anneau LED 0,5 mm éteint et sans couleur ajouté
+
+■ Piste / station précédente — CTRL_TRACK_PREV
+  Où : Branche droite, colonne du milieu, au milieu (X 0,24 / Y 0,27 / Z 0,86 m)
+  Type : Touche à appui (bouton-poussoir)
+  Comment on l'utilise : Appui court ou long
+  Modes (2) :
+   • Précédent — Appui court → Piste ou station précédente
+   • Retour rapide / recherche — Appui long → Retour rapide, ou recherche de station vers le bas
+  Lumière :
+   • Pictogramme rétroéclairé blanc (ICON_TRACK_PREV)
+   • Anneau LED HALO_TRACK_PREV (anneau LED de 0,5 mm qui suit le contour de la commande) : éteint (force 0), sans couleur (émission blanche neutre)
+  Modifié : v16 : anneau LED 0,5 mm éteint et sans couleur ajouté
+
+■ Décrocher — CTRL_PHONE_ANSWER
+  Où : Branche droite, colonne du milieu, en bas (X 0,24 / Y 0,27 / Z 0,85 m)
+  Type : Touche à appui (bouton-poussoir)
+  Comment on l'utilise : Appui court
+  Modes (2) :
+   • Décrocher — Appui pendant un appel entrant → Prend l'appel
+   • Journal d'appels — Appui sans appel → Ouvre le journal des appels à l'écran
+  Lumière :
+   • Pictogramme rétroéclairé blanc (ICON_PHONE_ANSWER)
+   • Anneau LED HALO_PHONE_ANSWER (anneau LED de 0,5 mm qui suit le contour de la commande) : éteint (force 0), sans couleur (émission blanche neutre)
+  Modifié : v16 : anneau LED 0,5 mm éteint et sans couleur ajouté
+
+■ Raccrocher / refuser — CTRL_PHONE_HANGUP
+  Où : Branche droite, colonne extérieure, en bas (X 0,23 / Y 0,26 / Z 0,85 m)
+  Type : Touche à appui (bouton-poussoir)
+  Comment on l'utilise : Appui court
+  Modes (2) :
+   • Raccrocher — Appui pendant un appel → Termine l'appel
+   • Refuser — Appui pendant un appel entrant → Refuse l'appel
+  Lumière :
+   • Pictogramme rétroéclairé blanc (ICON_PHONE_HANGUP)
+   • Anneau LED HALO_PHONE_HANGUP (anneau LED de 0,5 mm qui suit le contour de la commande) : éteint (force 0), sans couleur (émission blanche neutre)
+  Modifié : v16 : anneau LED 0,5 mm éteint et sans couleur ajouté
+
+■ Molette du combiné — CTRL_CLUSTER_NAV
+  Où : Branche droite, colonne extérieure, en haut (X 0,24 / Y 0,25 / Z 0,87 m)
+  Type : Roulette crantée verticale, cliquable (thumbwheel)
+  Comment on l'utilise : Rouler vers le haut ou le bas avec le pouce ; appuyer dessus pour valider
+  Modes (2) :
+   • Défilement — Rouler haut / bas → Fait défiler les pages du combiné : vitesse, consommation, navigation, aides
+   • OK — Appui sur la roulette → Valide le choix affiché
+  Lumière :
+   • Pictogramme rétroéclairé blanc (ICON_CLUSTER_NAV)
+   • Anneau LED HALO_CLUSTER_NAV (anneau LED de 0,5 mm qui suit le contour de la commande) : éteint (force 0), mais couleur de départ orange chaud au lieu de neutre
+
+■ Klaxon (moyeu, airbag) — CTRL_HORN
+  Où : Centre du volant (X 0,23 / Y 0,38 / Z 0,85 m)
+  Type : Zone d'appui sur le moyeu (contient l'airbag)
+  Comment on l'utilise : Appui franc sur le moyeu
+  Modes (1) :
+   • Klaxon — Appui maintenu → Avertisseur sonore tant qu'on appuie
+  Lumière :
+   • Pictogramme rétroéclairé blanc (ICON_HORN)
+   • Pas d'anneau LED volontairement (moyeu du volant) ; pictogramme rétroéclairé seulement.
+  À noter : Pas d'anneau LED, volontairement, pour ne pas distraire. Pictogramme rétroéclairé seulement.
+
+======================================================================
+MANETTES DERRIÈRE LE VOLANT (9)
+Commodos fixés sur la colonne, à gauche et à droite du volant (ne tournent pas avec le volant)
+======================================================================
+
+■ Manette gauche : clignotants, feux de route, appel de phares — CTRL_STALK_LEFT
+  Où : Derrière le volant, à gauche de la colonne (porte la bague d'éclairage et la bague antibrouillards) (X 0,38 / Y 0,44 / Z 0,8 m)
+  Type : Manette (commodo) basculante haut / bas et avant / arrière, avec 2 bagues tournantes au bout
+  Comment on l'utilise : Basculer vers le haut ou le bas (clignotants), pousser vers la planche ou tirer vers soi (feux de route / appel de phares). Les bagues se tournent entre le pouce et l'index.
+  Modes (7) :
+   • Clignotant droit, 3 clignotements — Petite impulsion vers le haut sans franchir le cran → Changement de file (mode confort autoroute)
+   • Clignotant droit continu — Vers le haut jusqu'au cran → Retour automatique au centre quand le volant se redresse
+   • Clignotant gauche, 3 clignotements — Petite impulsion vers le bas → Changement de file
+   • Clignotant gauche continu — Vers le bas jusqu'au cran → Retour automatique au centre
+   • Feux de route — Pousser vers la planche (cran) → Feux de route continus ; repousser pour revenir aux feux de croisement
+   • Feux de route automatiques — Pousser avec la bague sur AUTO → La voiture passe seule de route à croisement en détectant un véhicule en face
+   • Appel de phares — Tirer vers soi (retour par ressort) → Flash tant qu'on tient la manette, même feux éteints
+  Lumière :
+   • Pictogramme rétroéclairé blanc (ICON_HIGH_BEAM, ICON_STALK_LEFT)
+   • Anneau LED HALO_STALK_LEFT (filet autour du corps de la manette, juste avant la bague antibrouillards (clignotants)) : éteint (force 0), sans couleur (émission blanche neutre)
+   • Anneau LED HALO_STALK_LEFT_TIP (filet au bout de la manette, avant l'arrondi (feux de route / appel de phares)) : éteint (force 0), sans couleur (émission blanche neutre)
+  Modifié : v18 : manette allongée de 45 mm (même emplacement) ; v28 : halo propre pour les clignotants (replacé, il était caché) et pour l'embout feux de route / appel de phares
+
+■ Bague d'éclairage (manette gauche) — CTRL_LIGHT_RING
+  Où : Au bout de la manette gauche, avant l'embout (X 0,36 / Y 0,6 / Z 0,81 m)
+  Type : Bague rotative crantée (3 positions), repère fixe STALK_RING_INDEX
+  Comment on l'utilise : Tourner la bague avec le pouce et l'index jusqu'au cran voulu
+  Modes (3) :
+   • AUTO (position par défaut) — Pictogramme AUTO en face du repère → Feux allumés et éteints seuls selon la luminosité (capteur du pare-brise), y compris en tunnel ; feux de jour le jour
+   • Feux de position (veilleuses) — Cran des deux demi-cercles → Feux de position seuls
+   • Feux de croisement — Cran du phare à rayons inclinés → Croisement forcé en permanence
+  Lumière :
+   • Pictogramme rétroéclairé blanc (ICON_LIGHTS_AUTO, ICON_LIGHTS_LOWBEAM, ICON_LIGHTS_POSITION)
+   • Anneau LED HALO_LIGHT_RING (deux filets, un de chaque côté de la bague) : éteint (force 0), sans couleur (émission blanche neutre)
+   • Témoin vert TT_LIGHTS_AUTO : éteint (force 0)
+   • Témoin vert TT_LIGHTS_LOWBEAM : éteint (force 0)
+   • Témoin vert TT_LIGHTS_POSITION : éteint (force 0)
+     Quand : Un témoin vert par position (TT_LIGHTS_AUTO, TT_LIGHTS_POSITION, TT_LIGHTS_LOWBEAM) : seul celui de la position engagée s'allume
+  Modifié : v13 : bague d'éclairage ajoutée sur la manette gauche ; v28 : halo ajouté (deux filets)
+
+■ Position AUTO de la bague d'éclairage — CTRL_LIGHTS_AUTO
+  Où : Sur la bague d'éclairage (X 0,34 / Y 0,59 / Z 0,81 m)
+  Type : Position de bague (pas une touche)
+  Comment on l'utilise : Tourner la bague d'éclairage sur AUTO
+  Modes (1) :
+   • AUTO — Bague sur AUTO → Allumage automatique des feux
+  Lumière :
+   • Pictogramme rétroéclairé blanc (ICON_LIGHTS_AUTO)
+   • Témoin vert TT_LIGHTS_AUTO : éteint (force 0)
+     Quand : Témoin vert allumé quand la bague est sur AUTO
+  Modifié : v13 : position de la nouvelle bague d'éclairage
+
+■ Position feux de position de la bague d'éclairage — CTRL_LIGHTS_POSITION
+  Où : Sur la bague d'éclairage (X 0,35 / Y 0,59 / Z 0,82 m)
+  Type : Position de bague (pas une touche)
+  Comment on l'utilise : Tourner la bague d'éclairage sur les veilleuses
+  Modes (1) :
+   • Veilleuses — Bague sur feux de position → Feux de position allumés
+  Lumière :
+   • Pictogramme rétroéclairé blanc (ICON_LIGHTS_POSITION)
+   • Témoin vert TT_LIGHTS_POSITION : éteint (force 0)
+     Quand : Témoin vert allumé quand la bague est sur les feux de position
+  Modifié : v13 : position de la nouvelle bague d'éclairage
+
+■ Position feux de croisement de la bague d'éclairage — CTRL_LIGHTS_LOWBEAM
+  Où : Sur la bague d'éclairage (X 0,36 / Y 0,6 / Z 0,82 m)
+  Type : Position de bague (pas une touche)
+  Comment on l'utilise : Tourner la bague d'éclairage sur les feux de croisement
+  Modes (1) :
+   • Croisement — Bague sur feux de croisement → Feux de croisement allumés
+  Lumière :
+   • Pictogramme rétroéclairé blanc (ICON_LIGHTS_LOWBEAM)
+   • Témoin vert TT_LIGHTS_LOWBEAM : éteint (force 0)
+     Quand : Témoin vert allumé quand la bague est sur les feux de croisement
+  Modifié : v13 : position de la nouvelle bague d'éclairage
+
+■ Bague des antibrouillards (manette gauche) — CTRL_FOG_RING
+  Où : Juste avant la bague d'éclairage (X 0,36 / Y 0,57 / Z 0,8 m)
+  Type : Bague rotative crantée (0 / 1 / 2), retour du cran 2 par ressort
+  Comment on l'utilise : Tourner la bague vers le haut d'un ou deux crans
+  Modes (3) :
+   • 0 — Repère → Antibrouillards éteints
+   • Antibrouillards avant — 1er cran → Allume les antibrouillards avant (seulement si veilleuses ou croisement allumés)
+   • Avant + arrière — 2e cran (impulsion, retour au 1er cran) → Allume ou éteint le feu antibrouillard arrière à chaque impulsion
+  Lumière :
+   • Pictogramme rétroéclairé blanc (ICON_FOG_FRONT, ICON_FOG_REAR)
+   • Anneau LED HALO_FOG_RING (deux filets, un de chaque côté de la bague) : éteint (force 0), sans couleur (émission blanche neutre)
+   • Témoin vert TT_FOG_FRONT : éteint (force 0)
+   • Témoin ambre TT_FOG_REAR : éteint (force 0)
+     Quand : Témoin vert pour l'avant (TT_FOG_FRONT), ambre pour l'arrière (TT_FOG_REAR)
+  Modifié : v13 : bague antibrouillards ajoutée sur la manette gauche ; v28 : halo ajouté (deux filets)
+
+■ Position antibrouillards avant — CTRL_FOG_FRONT
+  Où : Sur la bague des antibrouillards (X 0,35 / Y 0,57 / Z 0,82 m)
+  Type : Position de bague (pas une touche)
+  Comment on l'utilise : Tourner la bague des antibrouillards d'un cran
+  Modes (1) :
+   • Antibrouillards avant — 1er cran → Antibrouillards avant allumés
+  Lumière :
+   • Pictogramme rétroéclairé blanc (ICON_FOG_FRONT)
+   • Témoin vert TT_FOG_FRONT : éteint (force 0)
+     Quand : Témoin vert allumé quand les antibrouillards avant sont allumés
+  Modifié : v13 : position de la nouvelle bague antibrouillards
+
+■ Position antibrouillard arrière — CTRL_FOG_REAR
+  Où : Sur la bague des antibrouillards (X 0,36 / Y 0,57 / Z 0,82 m)
+  Type : Position de bague (pas une touche)
+  Comment on l'utilise : Tourner la bague des antibrouillards jusqu'au 2e cran
+  Modes (1) :
+   • Antibrouillard arrière — 2e cran → Feu antibrouillard arrière allumé (avec l'avant)
+  Lumière :
+   • Pictogramme rétroéclairé blanc (ICON_FOG_REAR)
+   • Témoin ambre TT_FOG_REAR : éteint (force 0)
+     Quand : Témoin ambre allumé quand le feu arrière est allumé
+  Modifié : v13 : position de la nouvelle bague antibrouillards
+
+■ Manette droite : essuie-glaces et lave-glaces — CTRL_STALK_RIGHT
+  Où : Derrière le volant, à droite de la colonne (X 0,38 / Y 0,32 / Z 0,8 m)
+  Type : Manette (commodo) basculante haut / bas, tirable vers soi, avec une bague tournante au bout
+  Comment on l'utilise : Basculer vers le haut par crans (vitesses), donner une impulsion vers le bas, tirer vers soi (lave-glace), tourner la bague du bout (arrière)
+  Modes (9) :
+   • Balayage unique — Impulsion vers le bas depuis 0 (retour par ressort) → Un seul passage d'essuie-glace
+   • 0 — Position de repos → Essuie-glace arrêté
+   • AUTO — 1er cran vers le haut → Balayage selon le capteur de pluie (sensibilité réglable à l'écran)
+   • 1 — 2e cran → Balayage lent continu
+   • 2 — 3e cran → Balayage rapide continu
+   • Lave-glace avant — Tirer vers soi → Projection de liquide + balayage tant qu'on tire, puis 2-3 balayages de séchage et un dernier quelques secondes après
+   • Essuie-glace arrière : 0 — Bague au repos → Arrêt
+   • Essuie-glace arrière : intermittent — Tourner la bague d'un cran → Un balayage arrière toutes les quelques secondes (aussi automatique en marche arrière si l'avant fonctionne)
+   • Lave-glace arrière — Tourner la bague au-delà du dernier cran (retour par ressort) → Projection arrière + balayage
+  Lumière :
+   • Pictogramme rétroéclairé blanc (ICON_STALK_RIGHT, ICON_WASHER_FRONT, ICON_WASHER_REAR, ICON_WIPER_REAR, ICON_WIPER_SPEEDS)
+   • Anneau LED HALO_REAR_WIPER (anneau au bout de la bague arrière) : éteint (force 0), sans couleur (émission blanche neutre)
+   • Anneau LED HALO_STALK_RIGHT (anneau au début de la bague arrière) : éteint (force 0), sans couleur (émission blanche neutre)
+   • Anneau LED HALO_WASHER_FRONT (deux filets autour du pictogramme du lave-glace avant) : éteint (force 0), sans couleur (émission blanche neutre)
+   • Anneau LED HALO_WIPER_SPEEDS (deux filets autour du marquage 0 / AUTO / 1 / 2) : éteint (force 0), sans couleur (émission blanche neutre)
+  Modifié : v18 : manette allongée de 45 mm (même emplacement) ; v28 : halos ajoutés pour les vitesses d'essuie-glace et le lave-glace avant ; halos arrière passés en blanc neutre
+
+======================================================================
+PLANCHE DE BORD, À GAUCHE DU VOLANT (6)
+Deux colonnes de 3 touches sous l'aérateur gauche, derrière la manette gauche
+======================================================================
+
+■ ESP OFF (antipatinage) — CTRL_ESP_OFF
+  Où : Colonne côté porte, en haut (X 0,45 / Y 0,63 / Z 0,81 m)
+  Type : Touche à appui (bouton-poussoir)
+  Comment on l'utilise : Appui long (environ 3 s) pour couper, appui court pour remettre
+  Modes (3) :
+   • ESP actif (défaut) (automatique) → Contrôle de stabilité et antipatinage en fonction
+   • ESP coupé — Appui long ~3 s → Antipatinage désactivé (neige, sable) ; réactivation seule au-delà d'environ 50 km/h sur beaucoup de modèles
+   • Réactivation — Appui court ou redémarrage → ESP de nouveau actif
+  Lumière :
+   • Pictogramme rétroéclairé blanc (ICON_ESP_OFF)
+   • Anneau LED HALO_ESP_OFF (anneau LED de 0,5 mm qui suit le contour de la commande) : éteint (force 0), sans couleur (émission blanche neutre)
+   • Témoin rouge TT_ESP_OFF : éteint (force 0)
+     Quand : Témoin rouge allumé quand l'ESP est coupé
+  Modifié : v24 : commande ajoutée avec son éclairage
+
+■ Aide au maintien de voie — CTRL_LANE_ASSIST
+  Où : Colonne côté volant, en haut (X 0,45 / Y 0,58 / Z 0,81 m)
+  Type : Touche à appui (bouton-poussoir)
+  Comment on l'utilise : Appui court
+  Modes (3) :
+   • Active (à chaque démarrage, obligation GSR2) (automatique) → Correction douce du volant et vibration si on franchit une ligne sans clignotant
+   • Coupée pour le trajet — Appui → Aide désactivée jusqu'au prochain démarrage
+   • Réactivation — Nouvel appui → Aide de nouveau active
+  Lumière :
+   • Pictogramme rétroéclairé blanc (ICON_LANE_ASSIST)
+   • Anneau LED HALO_LANE_ASSIST (anneau LED de 0,5 mm qui suit le contour de la commande) : éteint (force 0), sans couleur (émission blanche neutre)
+   • Témoin rouge TT_LANE_ASSIST : éteint (force 0)
+     Quand : Témoin allumé quand l'aide est active
+  À noter : Le témoin a repris le rouge par défaut ; le vert est la couleur habituelle sur le marché (à décider).
+  Modifié : v24 : commande ajoutée avec son éclairage
+
+■ Coupure de l'alerte de vitesse (ISA) — CTRL_SPEED_ALERT_OFF
+  Où : Colonne côté porte, au milieu (X 0,45 / Y 0,63 / Z 0,78 m)
+  Type : Touche à appui (bouton-poussoir)
+  Comment on l'utilise : Appui court (double appui chez certains constructeurs)
+  Modes (2) :
+   • Alerte active (défaut, à chaque démarrage) (automatique) → Bip quand la vitesse dépasse la limitation lue
+   • Alerte coupée — Appui → Plus de bip pour le trajet en cours
+  Lumière :
+   • Pictogramme rétroéclairé blanc (ICON_SPEED_ALERT_OFF)
+   • Anneau LED HALO_SPEED_ALERT_OFF (anneau LED de 0,5 mm qui suit le contour de la commande) : éteint (force 0), sans couleur (émission blanche neutre)
+   • Témoin rouge TT_SPEED_ALERT_OFF : éteint (force 0)
+     Quand : Témoin rouge allumé quand l'alerte est coupée
+  Modifié : v24 : commande ajoutée avec son éclairage
+
+■ Volant chauffant — CTRL_STEERING_HEAT
+  Où : Colonne côté volant, au milieu (X 0,45 / Y 0,58 / Z 0,78 m)
+  Type : Touche à appui (bouton-poussoir)
+  Comment on l'utilise : Appui court (marche / arrêt)
+  Modes (2) :
+   • Chauffe — 1er appui → Pleine puissance environ 10 min, puis entretien de la température
+   • Arrêt — 2e appui → Chauffage coupé
+  Lumière :
+   • Pictogramme rétroéclairé blanc (ICON_STEERING_HEAT)
+   • Anneau LED HALO_STEERING_HEAT (anneau LED de 0,5 mm qui suit le contour de la commande) : éteint (force 0), sans couleur (émission blanche neutre)
+   • Témoin rouge TT_STEERING_HEAT : éteint (force 0)
+     Quand : Témoin allumé pendant la chauffe
+  À noter : Le témoin a repris le rouge par défaut ; l'ambre est la couleur habituelle sur le marché (à décider).
+  Modifié : v24 : commande ajoutée avec son éclairage
+
+■ Trappe de recharge — CTRL_CHARGE_FLAP
+  Où : Colonne côté porte, en bas (X 0,45 / Y 0,63 / Z 0,74 m)
+  Type : Touche à appui (bouton-poussoir)
+  Comment on l'utilise : Appui court
+  Modes (1) :
+   • Ouverture — Appui, voiture déverrouillée et à l'arrêt → Déverrouille et ouvre la trappe de la prise de recharge
+  Lumière :
+   • Pictogramme rétroéclairé blanc (ICON_CHARGE_FLAP)
+   • Anneau LED HALO_CHARGE_FLAP (anneau LED de 0,5 mm qui suit le contour de la commande) : éteint (force 0), sans couleur (émission blanche neutre)
+  Modifié : v24 : commande ajoutée avec son éclairage
+
+■ Ouverture du hayon — CTRL_TAILGATE
+  Où : Colonne côté volant, en bas (X 0,45 / Y 0,58 / Z 0,74 m)
+  Type : Touche à appui (bouton-poussoir)
+  Comment on l'utilise : Appui court
+  Modes (2) :
+   • Ouverture — Appui → Déverrouille et ouvre le hayon (motorisé si équipé)
+   • Arrêt du mouvement — Appui pendant l'ouverture ou la fermeture → Stoppe le hayon motorisé
+  Lumière :
+   • Pictogramme rétroéclairé blanc (ICON_TAILGATE)
+   • Anneau LED HALO_TAILGATE (anneau LED de 0,5 mm qui suit le contour de la commande) : éteint (force 0), sans couleur (émission blanche neutre)
+  Modifié : v24 : commande ajoutée avec son éclairage
+
+======================================================================
+ÉCRAN CENTRAL (INTERFACE TACTILE) (13)
+Partie centrale de l'écran continu, en un seul plan incliné (environ 21°) vers la console : barre d'état, GPS, trajet, détection, applications, climatisation
+======================================================================
+
+■ Micro de l'assistant IA (barre d'état) — CTRL_SCREEN_MIC
+  Où : Barre d'état, en haut au centre de l'écran central (X 0,44 / Y 0 / Z 0,92 m)
+  Type : Icône tactile de l'écran, avec un soulignement et une pastille lumineux (objets séparés)
+  Comment on l'utilise : Toucher le micro, ou appuyer sur une touche assistant IA (volant ou console), ou parler (mot d'éveil)
+  Modes (2) :
+   • Actif / en interaction — Toucher le micro ou appui sur une touche IA → Micro souligné en bleu et pastille verte : l'assistant écoute ou répond
+   • Inactif / éteint — Fin de l'échange, nouveau toucher, ou micro coupé → Pas de soulignement, pastille rouge : l'assistant n'écoute pas
+  Lumière :
+   • SCREEN_UI_MIC_UNDERLINE (soulignement sous le micro) : actif = bleu (0,12 ; 0,48 ; 1), force 1,2 ; inactif = force 0 : soulignement invisible
+   • SCREEN_UI_MIC_DOT (pastille en haut à droite du micro) : actif = verte (0,15 ; 0,95 ; 0,35), force 1,2 ; inactif = rouge (1 ; 0,15 ; 0,12), force 1,2
+     Dans le fichier : Actif (souligné bleu + pastille verte), comme sur l'image de référence
+  À noter : Pour passer à l'état inactif : Force d'émission 0 sur MAT_SCREEN_MIC_UNDERLINE et couleur d'émission rouge sur MAT_SCREEN_MIC_DOT (les deux couleurs sont gardées dans ses propriétés couleur_actif / couleur_inactif).
+  Modifié : v29 : ajouté avec la nouvelle interface de l'écran central
+
+■ GPS en temps réel — CTRL_SCREEN_GPS_LIVE
+  Où : Écran central, en haut à gauche (X 0,42 / Y 0,05 / Z 0,86 m)
+  Taille de la zone tactile : 154 × 99 mm
+  Type : Zone tactile de l'écran (pas de pièce physique) : carte de navigation
+  Comment on l'utilise : Toucher, glisser pour déplacer la carte, pincer ou + / − pour zoomer
+  Modes (4) :
+   • Suivi de la voiture — Par défaut → La carte suit la voiture (flèche blanche) et trace l'itinéraire en cyan ; badge « EN DIRECT »
+   • Prochaine manœuvre — Automatique → Encadré en haut à gauche : flèche, distance (350 m) et nom de la rue (Rue des Tilleuls)
+   • Zoom — Boutons + / − ou pincer → Rapproche ou éloigne la carte
+   • Exploration — Glisser la carte → Déplace la carte ; elle revient sur la voiture après quelques secondes
+  Lumière :
+   • Affichage de l'écran (texture screen_continu_v29.png)
+  Modifié : v29 : ajouté avec la nouvelle interface de l'écran central
+
+■ Vue globale du trajet — CTRL_SCREEN_TRIP_OVERVIEW
+  Où : Écran central, en bas à gauche, sous le GPS (X 0,39 / Y 0,05 / Z 0,79 m)
+  Taille de la zone tactile : 154 × 58 mm
+  Type : Zone tactile de l'écran (pas de pièce physique) : carte du trajet entier
+  Comment on l'utilise : Toucher pour agrandir le trajet complet
+  Modes (2) :
+   • Aperçu — Par défaut → Trajet entier : départ (point vert), position actuelle (point blanc), arrivée (repère rouge), partie déjà parcourue en cyan plein
+   • Infos d'arrivée — Automatique → Heure d'arrivée (17:12) et distance restante (8 km)
+  Lumière :
+   • Affichage de l'écran
+  Modifié : v29 : ajouté avec la nouvelle interface de l'écran central
+
+■ Détection de l'environnement — CTRL_SCREEN_DETECTION
+  Où : Écran central, à droite, sur toute la hauteur du GPS et du trajet (X 0,41 / Y -0,08 / Z 0,84 m)
+  Taille de la zone tactile : 102 × 161 mm
+  Type : Zone tactile de l'écran (pas de pièce physique) : vue 3D des alentours (style Tesla)
+  Comment on l'utilise : Lecture seule ; toucher pour passer en plein écran
+  Modes (5) :
+   • Vue des alentours — Par défaut → Route claire avec marquages, voiture de l'utilisateur en NOIR au premier plan, usagers détectés en gris
+   • Véhicules — Détection → Voitures devant et sur les voies voisines (3 sur l'image)
+   • Piétons — Détection → Piéton sur le passage piéton (1)
+   • Vélos et trottinettes — Détection → Cycliste sur la droite, trottinette sur la gauche (2)
+   • Compteur — Automatique → En haut : « DÉTECTION 360° » et le nombre d'usagers par catégorie
+  Lumière :
+   • Affichage de l'écran (image rendue en 3D detection_v29.png, intégrée à la texture)
+  Modifié : v29 : ajouté avec la nouvelle interface de l'écran central
+
+■ Application Navigation — CTRL_SCREEN_APP_NAVIGATION
+  Où : Écran central, rangée des applications, 1re icône en partant de la gauche (X 0,37 / Y 0,08 / Z 0,74 m)
+  Taille de la zone tactile : 49 × 32 mm
+  Type : Zone tactile de l'écran (pas de pièce physique) : icône d'application
+  Comment on l'utilise : Toucher l'icône
+  Modes (2) :
+   • Ouvrir — Toucher → Ouvre la navigation (sélectionnée : fond et contour cyan)
+   • Sélectionnée — Application en cours → Fond bleu-vert et contour cyan, pictogramme cyan
+  Lumière :
+   • Affichage de l'écran ; l'application active est mise en avant en cyan
+  Modifié : v29 : ajouté avec la nouvelle interface de l'écran central
+
+■ Application Téléphone — CTRL_SCREEN_APP_PHONE
+  Où : Écran central, rangée des applications, 2e icône en partant de la gauche (X 0,37 / Y 0,03 / Z 0,74 m)
+  Taille de la zone tactile : 49 × 32 mm
+  Type : Zone tactile de l'écran (pas de pièce physique) : icône d'application
+  Comment on l'utilise : Toucher l'icône
+  Modes (2) :
+   • Ouvrir — Toucher → Appels, contacts, journal
+   • Sélectionnée — Application en cours → Fond bleu-vert et contour cyan, pictogramme cyan
+  Lumière :
+   • Affichage de l'écran ; l'application active est mise en avant en cyan
+  Modifié : v29 : ajouté avec la nouvelle interface de l'écran central
+
+■ Application Musique — CTRL_SCREEN_APP_MUSIC
+  Où : Écran central, rangée des applications, 3e icône en partant de la gauche (X 0,37 / Y -0,03 / Z 0,74 m)
+  Taille de la zone tactile : 49 × 32 mm
+  Type : Zone tactile de l'écran (pas de pièce physique) : icône d'application
+  Comment on l'utilise : Toucher l'icône
+  Modes (2) :
+   • Ouvrir — Toucher → Radio, musique du téléphone, sources audio
+   • Sélectionnée — Application en cours → Fond bleu-vert et contour cyan, pictogramme cyan
+  Lumière :
+   • Affichage de l'écran ; l'application active est mise en avant en cyan
+  Modifié : v29 : ajouté avec la nouvelle interface de l'écran central
+
+■ Application Véhicule — CTRL_SCREEN_APP_VEHICLE
+  Où : Écran central, rangée des applications, 4e icône en partant de la gauche (X 0,37 / Y -0,08 / Z 0,74 m)
+  Taille de la zone tactile : 49 × 32 mm
+  Type : Zone tactile de l'écran (pas de pièce physique) : icône d'application
+  Comment on l'utilise : Toucher l'icône
+  Modes (2) :
+   • Ouvrir — Toucher → Réglages de la voiture (dont luminosité et hauteur des projecteurs)
+   • Sélectionnée — Application en cours → Fond bleu-vert et contour cyan, pictogramme cyan
+  Lumière :
+   • Affichage de l'écran ; l'application active est mise en avant en cyan
+  Modifié : v29 : ajouté avec la nouvelle interface de l'écran central
+
+■ Température conducteur (écran) — CTRL_SCREEN_TEMP_DRIVER
+  Où : Écran central, barre climatisation, à gauche (X 0,36 / Y 0,07 / Z 0,71 m)
+  Taille de la zone tactile : 48 × 46 mm
+  Type : Zone tactile de l'écran (pas de pièce physique) : valeur avec flèches ‹ ›
+  Comment on l'utilise : Toucher ‹ ou ›, ou glisser sur la valeur
+  Modes (3) :
+   • Plus chaud — › → +0,5 °C (affiché 21,0°)
+   • Plus froid — ‹ → −0,5 °C
+   • Synchronisé — Molette TEMP_DRIVER de la console → La molette physique et l'écran affichent la même valeur
+  Lumière :
+   • Affichage de l'écran
+  Modifié : v29 : ajouté avec la nouvelle interface de l'écran central
+
+■ Siège chauffant conducteur (écran) — CTRL_SCREEN_SEAT_HEAT_DRIVER
+  Où : Écran central, barre climatisation, à côté de la température conducteur (X 0,36 / Y 0,03 / Z 0,71 m)
+  Taille de la zone tactile : 17 × 46 mm
+  Type : Zone tactile de l'écran (pas de pièce physique) : icône de siège avec 3 niveaux
+  Comment on l'utilise : Touchers successifs
+  Modes (4) :
+   • Niveau 3 — 1er toucher → Chauffe forte, 3 traits orange
+   • Niveau 2 — 2e toucher → Chauffe moyenne, 2 traits orange (état de l'image)
+   • Niveau 1 — 3e toucher → Chauffe douce, 1 trait orange
+   • Arrêt — 4e toucher → Icône et traits gris
+  Lumière :
+   • Ondes et niveaux orange quand la chauffe est active, gris à l'arrêt
+  Modifié : v29 : ajouté avec la nouvelle interface de l'écran central
+
+■ Ventilation, AUTO et A/C (écran) — CTRL_SCREEN_CLIMATE
+  Où : Écran central, barre climatisation, au centre (X 0,36 / Y 0 / Z 0,71 m)
+  Taille de la zone tactile : 27 × 46 mm
+  Type : Zone tactile de l'écran (pas de pièce physique) : hélice, 5 points de vitesse, AUTO, A/C
+  Comment on l'utilise : Toucher l'hélice ou les points ; toucher AUTO ou A/C
+  Modes (4) :
+   • Vitesse de ventilation — Toucher les points → 5 niveaux (3 allumés en cyan sur l'image)
+   • AUTO — Toucher AUTO → Climatisation automatique (AUTO en cyan quand actif)
+   • A/C — Toucher A/C → Compresseur marche / arrêt
+   • Menu complet — Toucher l'hélice → Ouvre la répartition, le recyclage et le dégivrage
+  Lumière :
+   • Affichage de l'écran ; fonctions actives en cyan
+  Modifié : v29 : ajouté avec la nouvelle interface de l'écran central
+
+■ Siège chauffant passager (écran) — CTRL_SCREEN_SEAT_HEAT_PASSENGER
+  Où : Écran central, barre climatisation, à côté de la température passager (X 0,36 / Y -0,03 / Z 0,71 m)
+  Taille de la zone tactile : 17 × 46 mm
+  Type : Zone tactile de l'écran (pas de pièce physique) : icône de siège avec 3 niveaux
+  Comment on l'utilise : Touchers successifs
+  Modes (4) :
+   • Niveau 3 — 1er toucher → Chauffe forte
+   • Niveau 2 — 2e toucher → Chauffe moyenne
+   • Niveau 1 — 3e toucher → Chauffe douce
+   • Arrêt — 4e toucher → Icône et traits gris (état de l'image)
+  Lumière :
+   • Ondes et niveaux orange quand la chauffe est active, gris à l'arrêt
+  Modifié : v29 : ajouté avec la nouvelle interface de l'écran central
+
+■ Température passager (écran) — CTRL_SCREEN_TEMP_PASSENGER
+  Où : Écran central, barre climatisation, à droite (X 0,36 / Y -0,07 / Z 0,71 m)
+  Taille de la zone tactile : 48 × 46 mm
+  Type : Zone tactile de l'écran (pas de pièce physique) : valeur avec flèches ‹ ›
+  Comment on l'utilise : Toucher ‹ ou ›, ou glisser sur la valeur
+  Modes (3) :
+   • Plus chaud — › → +0,5 °C (affiché 21,0°)
+   • Plus froid — ‹ → −0,5 °C
+   • Synchronisé — Molette TEMP_PASSENGER de la console → Même valeur sur la molette et l'écran
+  Lumière :
+   • Affichage de l'écran
+  Modifié : v29 : ajouté avec la nouvelle interface de l'écran central
+
+======================================================================
+ÉCRAN : RÉGLAGES DU MENU VÉHICULE (2)
+Réglages virtuels accessibles par l'application Véhicule de l'écran central
+======================================================================
+
+■ Luminosité du tableau de bord — CTRL_DASH_BRIGHTNESS
+  Où : Écran central > application Véhicule > Éclairage (X 0,35 / Y 0 / Z 0,72 m)
+  Type : Réglage virtuel dans l'écran (curseur tactile), pas de pièce physique
+  Comment on l'utilise : Glisser le curseur à l'écran
+  Modes (2) :
+   • Réglage — Curseur → Règle la luminosité du combiné, des écrans et du rétroéclairage des touches
+   • Automatique — Option à l'écran → Luminosité adaptée jour / nuit
+  Lumière :
+   • Pas de pièce lumineuse : réglage affiché dans l'écran, éclairé par l'écran lui-même.
+  Modifié : v13 : devenu un réglage virtuel dans l'écran
+
+■ Hauteur des projecteurs — CTRL_HEADLAMP_LEVEL
+  Où : Écran central > application Véhicule > Éclairage (X 0,35 / Y 0 / Z 0,72 m)
+  Type : Réglage virtuel dans l'écran (curseur tactile), pas de pièce physique
+  Comment on l'utilise : Choisir le niveau à l'écran
+  Modes (2) :
+   • 0 — Niveau 0 → Conducteur seul ou avec passager avant
+   • 1 à 3 — Niveaux 1 à 3 → Abaisse le faisceau selon la charge (passagers arrière, coffre plein, remorque)
+  Lumière :
+   • Pas de pièce lumineuse : réglage affiché dans l'écran, éclairé par l'écran lui-même.
+  Modifié : v13 : devenu un réglage virtuel dans l'écran
+
+======================================================================
+CONSOLE CENTRALE, RANGÉES AVANT ET MILIEU (6)
+Entre les sièges avant : levier, Start & Stop, frein de parking, assistant IA, Auto Hold
+======================================================================
+
+■ Sélecteur de vitesses (by-wire) — CTRL_GEAR_SELECTOR
+  Où : Rangée avant de la console, côté passager (X 0,24 / Y -0,03 / Z 0,58 m)
+  Type : Levier à impulsions monostable (revient toujours au centre)
+  Comment on l'utilise : Pousser ou tirer par impulsions ; bouton P sur le pommeau
+  Modes (5) :
+   • R (marche arrière) — Pousser vers l'avant, pied sur le frein, voiture arrêtée → Engage la marche arrière
+   • D (marche avant) — Tirer vers l'arrière, pied sur le frein → Engage la marche avant
+   • B (récupération renforcée) — Second tirage en D → Freinage régénératif renforcé (conduite une pédale)
+   • N (point mort) — Impulsion latérale ou demi-cran → Point mort (lavage, remorquage)
+   • P (parking) — Bouton P du pommeau (CTRL_PARK_BUTTON) → Stationnement ; P s'engage aussi seul en ouvrant la porte ou en coupant le contact
+  Lumière :
+   • Pictogramme rétroéclairé blanc (ICON_GEAR_D, ICON_GEAR_N, ICON_GEAR_P, ICON_GEAR_R)
+   • Anneau LED HALO_GEAR_SELECTOR (anneau LED de 0,5 mm qui suit le contour de la commande) : éteint (force 0), mais couleur de départ orange chaud au lieu de neutre
+   • Témoin blanc TT_GEAR_D : ALLUMÉ, force 2,5
+   • Témoin blanc TT_GEAR_N : éteint (force 0)
+   • Témoin blanc TT_GEAR_P : éteint (force 0)
+   • Témoin blanc TT_GEAR_R : éteint (force 0)
+     Quand : Panneau P R N D : un seul témoin blanc allumé, celui du rapport engagé (D est allumé dans le fichier)
+  Modifié : v12 : sélecteur réaliste avec panneau P R N D ; v18 : placé côte à côte avec le Start & Stop, au centre de la console
+
+■ Bouton P (sur le pommeau du sélecteur) — CTRL_PARK_BUTTON
+  Où : Dessus du pommeau du sélecteur (X 0,23 / Y -0,03 / Z 0,66 m)
+  Type : Touche à appui (bouton-poussoir)
+  Comment on l'utilise : Appui court, voiture arrêtée
+  Modes (1) :
+   • P — Appui → Engage la position parking
+  Lumière :
+   • Pictogramme rétroéclairé blanc (ICON_PARK_BUTTON)
+   • Anneau LED HALO_PARK_BUTTON (anneau LED de 0,5 mm qui suit le contour de la commande) : éteint (force 0), sans couleur (émission blanche neutre)
+  Modifié : v12 : bouton P ajouté sur le pommeau ; v16 : anneau LED 0,5 mm éteint et sans couleur ajouté ; v18 : suit le levier au centre de la console
+
+■ Start & Stop (démarrage / arrêt) — CTRL_START_STOP
+  Où : Rangée avant de la console, côté conducteur, à côté du sélecteur (X 0,24 / Y 0,03 / Z 0,58 m)
+  Type : Bouton rond à appui, bague satinée
+  Comment on l'utilise : Appui court, ou appui long en roulant
+  Modes (4) :
+   • Mise en marche (Ready) — Pied sur le frein + appui court, clé dans l'habitacle → Démarre la voiture
+   • Mode accessoires — Appui court sans frein → Multimédia, vitres… sans démarrer
+   • Arrêt — Appui court, à l'arrêt en P → Coupe la voiture
+   • Arrêt d'urgence — Appui long ~3 s ou 3 appuis rapides en roulant → Coupe le moteur en roulant
+  Lumière :
+   • Pictogramme rétroéclairé blanc (ICON_START_STOP)
+   • Anneau LED HALO_START_STOP (anneau LED de 0,5 mm qui suit le contour de la commande) : ALLUMÉ bleu, force 6
+   • Témoin blanc TT_START_STOP : éteint (force 0)
+     Quand : Témoin blanc allumé quand la voiture est prête (Ready) ou en mode accessoires
+  Modifié : v12 : Start & Stop central Ø36 mm ; v16 : anneau LED 0,5 mm éteint et sans couleur ajouté ; v18 : déplacé côte à côte avec le levier, paire centrée sur la console
+
+■ Frein de parking électrique — CTRL_EPB
+  Où : Rangée du milieu de la console, côté passager (X 0,18 / Y -0,06 / Z 0,58 m)
+  Type : Palette à tirer / pousser
+  Comment on l'utilise : Tirer vers le haut pour serrer, pousser vers le bas (pied sur le frein) pour desserrer
+  Modes (4) :
+   • Serrer — Tirer la palette → Frein de parking serré
+   • Desserrer — Pousser la palette, pied sur le frein → Frein desserré
+   • Automatique (automatique) → Se desserre seul au démarrage ceinture bouclée, se serre seul en P
+   • Freinage d'urgence — Tirer et maintenir en roulant → Freinage progressif jusqu'à l'arrêt
+  Lumière :
+   • Pictogramme rétroéclairé blanc (ICON_EPB)
+   • Anneau LED HALO_EPB (anneau LED de 0,5 mm qui suit le contour de la commande) : éteint (force 0), sans couleur (émission blanche neutre)
+   • Témoin rouge TT_EPB : éteint (force 0)
+     Quand : Témoin rouge allumé quand le frein est serré
+  Modifié : v16 : anneau LED 0,5 mm éteint et sans couleur ajouté
+
+■ Assistant IA / commande vocale (console) — CTRL_VOICE_CONSOLE
+  Où : Rangée du milieu de la console, au centre (X 0,17 / Y 0 / Z 0,58 m)
+  Type : Touche à appui (bouton-poussoir)
+  Comment on l'utilise : Appui court ou appui long (comme la touche du volant)
+  Modes (3) :
+   • Écoute — Appui court → L'assistant écoute
+   • Interruption — Appui pendant la réponse → Coupe la réponse
+   • Assistant du téléphone — Appui long → Lance l'assistant du téléphone connecté
+  Lumière :
+   • Pictogramme rétroéclairé blanc (ICON_VOICE_CONSOLE)
+   • Anneau bleu RING_LIGHT_VOICE_CONSOLE : allumé en permanence, force 6
+   • Anneau LED HALO_VOICE_CONSOLE (anneau LED de 0,5 mm qui suit le contour de la commande) : éteint (force 0), mais couleur de départ orange chaud au lieu de neutre
+   • Témoin bleu TT_VOICE_CONSOLE : éteint (force 0)
+     Quand : Témoin bleu allumé pendant l'écoute
+  Modifié : v13 : touche assistant IA ajoutée sur la console ; v15 : anneau lumineux bleu permanent ; v18 : placée à l'ancienne place du Start & Stop
+
+■ Auto Hold — CTRL_AUTO_HOLD
+  Où : Rangée du milieu de la console, côté conducteur (X 0,18 / Y 0,06 / Z 0,58 m)
+  Type : Touche à appui (bouton-poussoir)
+  Comment on l'utilise : Appui court (marche / arrêt)
+  Modes (2) :
+   • Actif — Appui → Après un arrêt complet, la voiture reste immobile sans pied sur le frein et repart à l'accélération
+   • Arrêt — Nouvel appui → Fonction coupée
+  Lumière :
+   • Pictogramme rétroéclairé blanc (ICON_AUTO_HOLD)
+   • Anneau LED HALO_AUTO_HOLD (anneau LED de 0,5 mm qui suit le contour de la commande) : éteint (force 0), sans couleur (émission blanche neutre)
+   • Témoin vert TT_AUTO_HOLD : éteint (force 0)
+     Quand : Témoin vert allumé quand Auto Hold est actif
+  Modifié : v16 : anneau LED 0,5 mm éteint et sans couleur ajouté
+
+======================================================================
+CONSOLE CENTRALE, BARRE CLIMATISATION ET MÉDIA (14)
+Rangée de touches et molettes sous l'écran incliné
+======================================================================
+
+■ Température côté conducteur — CTRL_TEMP_DRIVER
+  Où : Barre de commandes, côté conducteur (X 0,07 / Y 0,06 / Z 0,59 m)
+  Type : Molette rotative crantée
+  Comment on l'utilise : Tourner la molette
+  Modes (2) :
+   • Plus chaud — Tourner vers la droite → +0,5 °C par cran, affiché à l'écran
+   • Plus froid — Tourner vers la gauche → −0,5 °C par cran
+  Lumière :
+   • Pictogramme rétroéclairé blanc (ICON_TEMP_DRIVER)
+   • Anneau LED HALO_TEMP_DRIVER (anneau LED de 0,5 mm qui suit le contour de la commande) : éteint (force 0), sans couleur (émission blanche neutre)
+  Modifié : v10 : déplacée sur la barre de commandes de la console centrale ; v16 : anneau LED 0,5 mm éteint et sans couleur ajouté
+
+■ Température côté passager — CTRL_TEMP_PASSENGER
+  Où : Barre de commandes, côté passager (X 0,07 / Y -0,06 / Z 0,59 m)
+  Type : Molette rotative crantée
+  Comment on l'utilise : Tourner la molette
+  Modes (2) :
+   • Plus chaud — Tourner vers la droite → +0,5 °C par cran
+   • Plus froid — Tourner vers la gauche → −0,5 °C par cran
+  Lumière :
+   • Pictogramme rétroéclairé blanc (ICON_TEMP_PASSENGER)
+   • Anneau LED HALO_TEMP_PASSENGER (anneau LED de 0,5 mm qui suit le contour de la commande) : éteint (force 0), sans couleur (émission blanche neutre)
+  Modifié : v10 : déplacée sur la barre de commandes de la console centrale ; v16 : anneau LED 0,5 mm éteint et sans couleur ajouté
+
+■ Vitesse de ventilation — CTRL_FAN
+  Où : Barre de commandes, au centre (X 0,07 / Y 0 / Z 0,59 m)
+  Type : Molette rotative crantée
+  Comment on l'utilise : Tourner la molette
+  Modes (1) :
+   • Plus fort / moins fort — Tourner → Change la vitesse de la soufflerie ; toucher la molette quitte le mode AUTO
+  Lumière :
+   • Pictogramme rétroéclairé blanc (ICON_FAN)
+   • Anneau LED HALO_FAN (anneau LED de 0,5 mm qui suit le contour de la commande) : éteint (force 0), sans couleur (émission blanche neutre)
+  Modifié : v10 : déplacée sur la barre de commandes de la console centrale ; v16 : anneau LED 0,5 mm éteint et sans couleur ajouté
+
+■ Climatisation automatique — CTRL_CLIMATE_AUTO
+  Où : Barre de commandes (X 0,02 / Y 0,07 / Z 0,59 m)
+  Type : Touche à appui (bouton-poussoir)
+  Comment on l'utilise : Appui court
+  Modes (2) :
+   • AUTO — Appui → Gère seule soufflerie, répartition et compresseur pour tenir la température
+   • Manuel — Toucher la ventilation ou la répartition → Quitte le mode AUTO
+  Lumière :
+   • Pictogramme rétroéclairé blanc (ICON_CLIMATE_AUTO)
+   • Anneau LED HALO_CLIMATE_AUTO (anneau LED de 0,5 mm qui suit le contour de la commande) : éteint (force 0), sans couleur (émission blanche neutre)
+   • Témoin vert TT_CLIMATE_AUTO : éteint (force 0)
+     Quand : Témoin vert allumé en mode AUTO
+  Modifié : v10 : déplacée sur la barre de commandes de la console centrale ; v16 : anneau LED 0,5 mm éteint et sans couleur ajouté
+
+■ A/C (compresseur) — CTRL_AC
+  Où : Barre de commandes (X 0,02 / Y 0,02 / Z 0,59 m)
+  Type : Touche à appui (bouton-poussoir)
+  Comment on l'utilise : Appui court (marche / arrêt)
+  Modes (2) :
+   • A/C marche — Appui → Refroidit et déshumidifie l'air
+   • A/C arrêt — Nouvel appui → Compresseur coupé
+  Lumière :
+   • Pictogramme rétroéclairé blanc (ICON_AC)
+   • Anneau LED HALO_AC (anneau LED de 0,5 mm qui suit le contour de la commande) : éteint (force 0), sans couleur (émission blanche neutre)
+   • Témoin vert TT_AC : éteint (force 0)
+     Quand : Témoin vert allumé quand l'A/C fonctionne
+  Modifié : v10 : déplacée sur la barre de commandes de la console centrale ; v16 : anneau LED 0,5 mm éteint et sans couleur ajouté
+
+■ Répartition de l'air — CTRL_AIRFLOW
+  Où : Barre de commandes (X 0,02 / Y -0,02 / Z 0,59 m)
+  Type : Touche à appui (bouton-poussoir)
+  Comment on l'utilise : Appuis successifs
+  Modes (4) :
+   • Visage — 1er appui → Air vers les aérateurs
+   • Visage + pieds — 2e appui → Air en haut et aux pieds
+   • Pieds — 3e appui → Air aux pieds
+   • Pieds + pare-brise — 4e appui → Air aux pieds et au pare-brise
+  Lumière :
+   • Pictogramme rétroéclairé blanc (ICON_AIRFLOW)
+   • Anneau LED HALO_AIRFLOW (anneau LED de 0,5 mm qui suit le contour de la commande) : éteint (force 0), sans couleur (émission blanche neutre)
+  Modifié : v10 : déplacée sur la barre de commandes de la console centrale ; v16 : anneau LED 0,5 mm éteint et sans couleur ajouté
+
+■ Recyclage de l'air — CTRL_RECIRC
+  Où : Barre de commandes (X 0,02 / Y -0,07 / Z 0,59 m)
+  Type : Touche à appui (bouton-poussoir)
+  Comment on l'utilise : Appui court (marche / arrêt)
+  Modes (2) :
+   • Recyclage — Appui → Recycle l'air intérieur (tunnel, pollution) ; se coupe seul après quelques minutes
+   • Air extérieur — Nouvel appui → Reprend l'air extérieur
+  Lumière :
+   • Pictogramme rétroéclairé blanc (ICON_RECIRC)
+   • Anneau LED HALO_RECIRC (anneau LED de 0,5 mm qui suit le contour de la commande) : éteint (force 0), sans couleur (émission blanche neutre)
+   • Témoin vert TT_RECIRC : éteint (force 0)
+     Quand : Témoin vert allumé pendant le recyclage
+  Modifié : v10 : déplacée sur la barre de commandes de la console centrale ; v16 : anneau LED 0,5 mm éteint et sans couleur ajouté
+
+■ Désembuage / dégivrage du pare-brise — CTRL_DEFROST_FRONT
+  Où : Barre de commandes (X -0,01 / Y 0,07 / Z 0,59 m)
+  Type : Touche à appui (bouton-poussoir)
+  Comment on l'utilise : Appui court (marche / arrêt)
+  Modes (2) :
+   • Dégivrage — Appui → Soufflerie maximale vers le pare-brise, A/C forcée
+   • Arrêt — Nouvel appui → Retour aux réglages précédents
+  Lumière :
+   • Pictogramme rétroéclairé blanc (ICON_DEFROST_FRONT)
+   • Anneau LED HALO_DEFROST_FRONT (anneau LED de 0,5 mm qui suit le contour de la commande) : éteint (force 0), sans couleur (émission blanche neutre)
+   • Témoin ambre TT_DEFROST_FRONT : éteint (force 0)
+     Quand : Témoin ambre allumé pendant le dégivrage
+  Modifié : v10 : déplacée sur la barre de commandes de la console centrale ; v16 : anneau LED 0,5 mm éteint et sans couleur ajouté
+
+■ Dégivrage de la lunette arrière et des rétroviseurs — CTRL_DEFROST_REAR
+  Où : Barre de commandes (X -0,01 / Y 0,02 / Z 0,59 m)
+  Type : Touche à appui (bouton-poussoir)
+  Comment on l'utilise : Appui court (marche / arrêt)
+  Modes (2) :
+   • Dégivrage — Appui → Chauffe la lunette et les rétroviseurs, arrêt automatique après ~15 min
+   • Arrêt — Nouvel appui → Coupe le chauffage
+  Lumière :
+   • Pictogramme rétroéclairé blanc (ICON_DEFROST_REAR)
+   • Anneau LED HALO_DEFROST_REAR (anneau LED de 0,5 mm qui suit le contour de la commande) : éteint (force 0), sans couleur (émission blanche neutre)
+   • Témoin ambre TT_DEFROST_REAR : éteint (force 0)
+     Quand : Témoin ambre allumé pendant le dégivrage
+  Modifié : v10 : déplacée sur la barre de commandes de la console centrale ; v16 : anneau LED 0,5 mm éteint et sans couleur ajouté
+
+■ Siège chauffant conducteur — CTRL_SEAT_HEAT_DRIVER
+  Où : Barre de commandes, côté conducteur (X 0,11 / Y 0,06 / Z 0,59 m)
+  Type : Touche à appui (bouton-poussoir)
+  Comment on l'utilise : Appuis successifs
+  Modes (4) :
+   • Niveau 3 — 1er appui → Chauffe forte
+   • Niveau 2 — 2e appui → Chauffe moyenne
+   • Niveau 1 — 3e appui → Chauffe douce
+   • Arrêt — 4e appui → Chauffage coupé
+  Lumière :
+   • Pictogramme rétroéclairé blanc (ICON_SEAT_HEAT_DRIVER)
+   • Anneau LED HALO_SEAT_HEAT_DRIVER (anneau LED de 0,5 mm qui suit le contour de la commande) : éteint (force 0), sans couleur (émission blanche neutre)
+   • Témoin ambre TT_SEAT_HEAT_DRIVER : éteint (force 0)
+     Quand : Témoin ambre allumé tant qu'un niveau est actif
+  Modifié : v10 : déplacée sur la barre de commandes de la console centrale ; v16 : anneau LED 0,5 mm éteint et sans couleur ajouté
+
+■ Siège chauffant passager — CTRL_SEAT_HEAT_PASSENGER
+  Où : Barre de commandes, côté passager (X 0,11 / Y -0,06 / Z 0,59 m)
+  Type : Touche à appui (bouton-poussoir)
+  Comment on l'utilise : Appuis successifs
+  Modes (4) :
+   • Niveau 3 — 1er appui → Chauffe forte
+   • Niveau 2 — 2e appui → Chauffe moyenne
+   • Niveau 1 — 3e appui → Chauffe douce
+   • Arrêt — 4e appui → Chauffage coupé
+  Lumière :
+   • Pictogramme rétroéclairé blanc (ICON_SEAT_HEAT_PASSENGER)
+   • Anneau LED HALO_SEAT_HEAT_PASSENGER (anneau LED de 0,5 mm qui suit le contour de la commande) : éteint (force 0), sans couleur (émission blanche neutre)
+   • Témoin ambre TT_SEAT_HEAT_PASSENGER : éteint (force 0)
+     Quand : Témoin ambre allumé tant qu'un niveau est actif
+  Modifié : v10 : déplacée sur la barre de commandes de la console centrale ; v16 : anneau LED 0,5 mm éteint et sans couleur ajouté
+
+■ Feux de détresse — CTRL_HAZARD
+  Où : Barre de commandes, au centre (X 0,11 / Y 0 / Z 0,59 m)
+  Type : Touche à appui (bouton-poussoir)
+  Comment on l'utilise : Appui court (marche / arrêt)
+  Modes (3) :
+   • Détresse — Appui → Les 4 clignotants ensemble, même voiture éteinte
+   • Arrêt — Nouvel appui → Clignotants coupés
+   • Automatique (automatique) → S'allument seuls en cas de freinage d'urgence
+  Lumière :
+   • Pictogramme rétroéclairé blanc (ICON_HAZARD)
+   • Anneau LED HALO_HAZARD (anneau LED de 0,5 mm qui suit le contour de la commande) : éteint (force 0), sans couleur (émission blanche neutre)
+   • Témoin rouge TT_HAZARD : éteint (force 0)
+     Quand : Témoin rouge clignotant au rythme des feux
+  Modifié : v10 : déplacée sur la barre de commandes de la console centrale ; v16 : anneau LED 0,5 mm éteint et sans couleur ajouté
+
+■ Marche / arrêt multimédia — CTRL_MEDIA_POWER
+  Où : Barre de commandes (X -0,01 / Y -0,02 / Z 0,59 m)
+  Type : Touche à appui (bouton-poussoir)
+  Comment on l'utilise : Appui court
+  Modes (2) :
+   • Marche — Appui → Allume l'écran multimédia et le son
+   • Arrêt — Nouvel appui → Éteint le multimédia
+  Lumière :
+   • Pictogramme rétroéclairé blanc (ICON_MEDIA_POWER)
+   • Anneau LED HALO_MEDIA_POWER (anneau LED de 0,5 mm qui suit le contour de la commande) : éteint (force 0), sans couleur (émission blanche neutre)
+  Modifié : v10 : déplacée sur la barre de commandes de la console centrale ; v16 : anneau LED 0,5 mm éteint et sans couleur ajouté
+
+■ Volume (molette) — CTRL_VOLUME
+  Où : Barre de commandes, côté passager (X -0,02 / Y -0,06 / Z 0,59 m)
+  Type : Molette rotative crantée, cliquable
+  Comment on l'utilise : Tourner ; appuyer dessus
+  Modes (2) :
+   • Volume — Tourner → Monte ou baisse le volume
+   • Sourdine — Appui → Coupe ou remet le son
+  Lumière :
+   • Pictogramme rétroéclairé blanc (ICON_VOLUME)
+   • Anneau LED HALO_VOLUME (anneau LED de 0,5 mm qui suit le contour de la commande) : éteint (force 0), sans couleur (émission blanche neutre)
+  Modifié : v10 : déplacée sur la barre de commandes de la console centrale ; v16 : anneau LED 0,5 mm éteint et sans couleur ajouté
+
+======================================================================
+PORTE CONDUCTEUR (11)
+Module au-dessus de la poignée et accoudoir
+======================================================================
+
+■ Rabattement des rétroviseurs — CTRL_MIRROR_FOLD
+  Où : Module au-dessus de la poignée (X 0,08 / Y 0,7 / Z 0,82 m)
+  Type : Touche à appui (bouton-poussoir)
+  Comment on l'utilise : Appui court
+  Modes (2) :
+   • Replier / déplier — Appui → Replie ou déplie les deux rétroviseurs
+   • Automatique (automatique) → Repli au verrouillage de la voiture
+  Lumière :
+   • Pictogramme rétroéclairé blanc (ICON_MIRROR_FOLD)
+   • Anneau LED HALO_MIRROR_FOLD (anneau LED de 0,5 mm qui suit le contour de la commande) : éteint (force 0), sans couleur (émission blanche neutre)
+  Modifié : v16 : anneau LED 0,5 mm éteint et sans couleur ajouté
+
+■ Sélection du rétroviseur gauche — CTRL_MIRROR_SELECT_L
+  Où : Module au-dessus de la poignée (X 0,1 / Y 0,7 / Z 0,82 m)
+  Type : Touche à appui (bouton-poussoir)
+  Comment on l'utilise : Appui court
+  Modes (1) :
+   • Sélection gauche — Appui → Le réglage agit sur le rétroviseur gauche
+  Lumière :
+   • Pictogramme rétroéclairé blanc (ICON_MIRROR_SELECT_L)
+   • Anneau LED HALO_MIRROR_SELECT_L (anneau LED de 0,5 mm qui suit le contour de la commande) : éteint (force 0), sans couleur (émission blanche neutre)
+   • Témoin blanc TT_MIRROR_SELECT_L : éteint (force 0)
+     Quand : Témoin blanc allumé quand le rétroviseur gauche est sélectionné
+  Modifié : v16 : anneau LED 0,5 mm éteint et sans couleur ajouté
+
+■ Sélection du rétroviseur droit — CTRL_MIRROR_SELECT_R
+  Où : Module au-dessus de la poignée (X 0,12 / Y 0,7 / Z 0,82 m)
+  Type : Touche à appui (bouton-poussoir)
+  Comment on l'utilise : Appui court
+  Modes (2) :
+   • Sélection droite — Appui → Le réglage agit sur le rétroviseur droit
+   • Inclinaison en marche arrière (automatique) → Le rétroviseur droit s'incline seul pour voir le trottoir
+  Lumière :
+   • Pictogramme rétroéclairé blanc (ICON_MIRROR_SELECT_R)
+   • Anneau LED HALO_MIRROR_SELECT_R (anneau LED de 0,5 mm qui suit le contour de la commande) : éteint (force 0), sans couleur (émission blanche neutre)
+   • Témoin blanc TT_MIRROR_SELECT_R : éteint (force 0)
+     Quand : Témoin blanc allumé quand le rétroviseur droit est sélectionné
+  Modifié : v16 : anneau LED 0,5 mm éteint et sans couleur ajouté
+
+■ Réglage du rétroviseur — CTRL_MIRROR_ADJUST
+  Où : Module au-dessus de la poignée (X 0,15 / Y 0,7 / Z 0,82 m)
+  Type : Croix à 4 directions (bascule)
+  Comment on l'utilise : Appuyer sur le bord haut, bas, gauche ou droit
+  Modes (2) :
+   • Haut / bas — Bord haut ou bas → Incline le miroir sélectionné verticalement
+   • Gauche / droite — Bord gauche ou droit → Oriente le miroir horizontalement
+  Lumière :
+   • Pictogramme rétroéclairé blanc (ICON_MIRROR_ADJUST)
+   • Anneau LED HALO_MIRROR_ADJUST (anneau LED de 0,5 mm qui suit le contour de la commande) : éteint (force 0), sans couleur (émission blanche neutre)
+  Modifié : v16 : anneau LED 0,5 mm éteint et sans couleur ajouté
+
+■ Déverrouillage centralisé — CTRL_DOOR_UNLOCK
+  Où : Module au-dessus de la poignée (X 0,19 / Y 0,7 / Z 0,82 m)
+  Type : Touche à appui (bouton-poussoir)
+  Comment on l'utilise : Appui court
+  Modes (1) :
+   • Déverrouiller — Appui → Déverrouille toutes les portes
+  Lumière :
+   • Pictogramme rétroéclairé blanc (ICON_DOOR_UNLOCK)
+   • Anneau LED HALO_DOOR_UNLOCK (anneau LED de 0,5 mm qui suit le contour de la commande) : éteint (force 0), sans couleur (émission blanche neutre)
+  Modifié : v16 : anneau LED 0,5 mm éteint et sans couleur ajouté
+
+■ Verrouillage centralisé — CTRL_DOOR_LOCK
+  Où : Module au-dessus de la poignée (X 0,22 / Y 0,7 / Z 0,82 m)
+  Type : Touche à appui (bouton-poussoir)
+  Comment on l'utilise : Appui court
+  Modes (2) :
+   • Verrouiller — Appui → Verrouille toutes les portes de l'intérieur
+   • Automatique (automatique) → Verrouillage seul au-delà d'environ 10 km/h
+  Lumière :
+   • Pictogramme rétroéclairé blanc (ICON_DOOR_LOCK)
+   • Anneau LED HALO_DOOR_LOCK (anneau LED de 0,5 mm qui suit le contour de la commande) : éteint (force 0), sans couleur (émission blanche neutre)
+   • Témoin rouge TT_DOOR_LOCK : éteint (force 0)
+     Quand : Témoin rouge allumé quand les portes sont verrouillées
+  Modifié : v16 : anneau LED 0,5 mm éteint et sans couleur ajouté
+
+■ Lève-vitre avant gauche — CTRL_WINDOW_FL
+  Où : Accoudoir de la porte conducteur (X 0,21 / Y 0,71 / Z 0,72 m)
+  Type : Touche basculante à deux crans (appuyer pour descendre, tirer pour monter)
+  Comment on l'utilise : Appuyer ou tirer le bord avant de la touche
+  Modes (4) :
+   • Descente manuelle — Appuyer au 1er cran → La vitre conducteur descend tant qu'on appuie
+   • Montée manuelle — Tirer au 1er cran → La vitre conducteur monte tant qu'on tire
+   • Descente automatique — Appuyer au 2e cran puis relâcher → Descente complète
+   • Montée automatique (anti-pincement) — Tirer au 2e cran puis relâcher → Montée complète, arrêt et recul en cas d'obstacle
+  Lumière :
+   • Pictogramme rétroéclairé blanc (ICON_WINDOW_FL)
+   • Anneau LED HALO_WINDOW_FL (anneau LED de 0,5 mm qui suit le contour de la commande) : éteint (force 0), sans couleur (émission blanche neutre)
+  Modifié : v16 : anneau LED 0,5 mm éteint et sans couleur ajouté
+
+■ Lève-vitre avant droit (depuis la porte conducteur) — CTRL_WINDOW_FR
+  Où : Accoudoir de la porte conducteur (X 0,21 / Y 0,68 / Z 0,72 m)
+  Type : Touche basculante à deux crans (appuyer pour descendre, tirer pour monter)
+  Comment on l'utilise : Appuyer ou tirer le bord avant de la touche
+  Modes (4) :
+   • Descente manuelle — Appuyer au 1er cran → La vitre passager descend tant qu'on appuie
+   • Montée manuelle — Tirer au 1er cran → La vitre passager monte tant qu'on tire
+   • Descente automatique — Appuyer au 2e cran puis relâcher → Descente complète
+   • Montée automatique (anti-pincement) — Tirer au 2e cran puis relâcher → Montée complète, arrêt et recul en cas d'obstacle
+  Lumière :
+   • Pictogramme rétroéclairé blanc (ICON_WINDOW_FR)
+   • Anneau LED HALO_WINDOW_FR (anneau LED de 0,5 mm qui suit le contour de la commande) : éteint (force 0), sans couleur (émission blanche neutre)
+  Modifié : v16 : anneau LED 0,5 mm éteint et sans couleur ajouté
+
+■ Lève-vitre arrière gauche — CTRL_WINDOW_RL
+  Où : Accoudoir de la porte conducteur (X 0,17 / Y 0,71 / Z 0,72 m)
+  Type : Touche basculante à deux crans (appuyer pour descendre, tirer pour monter)
+  Comment on l'utilise : Appuyer ou tirer le bord avant de la touche
+  Modes (4) :
+   • Descente manuelle — Appuyer au 1er cran → La vitre arrière gauche descend tant qu'on appuie
+   • Montée manuelle — Tirer au 1er cran → La vitre arrière gauche monte tant qu'on tire
+   • Descente automatique — Appuyer au 2e cran puis relâcher → Descente complète
+   • Montée automatique (anti-pincement) — Tirer au 2e cran puis relâcher → Montée complète, arrêt et recul en cas d'obstacle
+  Lumière :
+   • Pictogramme rétroéclairé blanc (ICON_WINDOW_RL)
+   • Anneau LED HALO_WINDOW_RL (anneau LED de 0,5 mm qui suit le contour de la commande) : éteint (force 0), sans couleur (émission blanche neutre)
+  Modifié : v16 : anneau LED 0,5 mm éteint et sans couleur ajouté
+
+■ Lève-vitre arrière droit — CTRL_WINDOW_RR
+  Où : Accoudoir de la porte conducteur (X 0,17 / Y 0,68 / Z 0,72 m)
+  Type : Touche basculante à deux crans (appuyer pour descendre, tirer pour monter)
+  Comment on l'utilise : Appuyer ou tirer le bord avant de la touche
+  Modes (4) :
+   • Descente manuelle — Appuyer au 1er cran → La vitre arrière droite descend tant qu'on appuie
+   • Montée manuelle — Tirer au 1er cran → La vitre arrière droite monte tant qu'on tire
+   • Descente automatique — Appuyer au 2e cran puis relâcher → Descente complète
+   • Montée automatique (anti-pincement) — Tirer au 2e cran puis relâcher → Montée complète, arrêt et recul en cas d'obstacle
+  Lumière :
+   • Pictogramme rétroéclairé blanc (ICON_WINDOW_RR)
+   • Anneau LED HALO_WINDOW_RR (anneau LED de 0,5 mm qui suit le contour de la commande) : éteint (force 0), sans couleur (émission blanche neutre)
+  Modifié : v16 : anneau LED 0,5 mm éteint et sans couleur ajouté
+
+■ Sécurité enfants (vitres et portes arrière) — CTRL_WINDOW_LOCK
+  Où : Accoudoir de la porte conducteur (X 0,12 / Y 0,71 / Z 0,72 m)
+  Type : Touche à appui (bouton-poussoir)
+  Comment on l'utilise : Appui court (marche / arrêt)
+  Modes (2) :
+   • Sécurité active — Appui → Bloque les commandes de vitres et l'ouverture intérieure des portes arrière
+   • Sécurité coupée — Nouvel appui → Commandes arrière libres
+  Lumière :
+   • Pictogramme rétroéclairé blanc (ICON_WINDOW_LOCK)
+   • Anneau LED HALO_WINDOW_LOCK (anneau LED de 0,5 mm qui suit le contour de la commande) : éteint (force 0), sans couleur (émission blanche neutre)
+   • Témoin ambre TT_WINDOW_LOCK : éteint (force 0)
+     Quand : Témoin ambre allumé quand la sécurité est active
+  Modifié : v16 : anneau LED 0,5 mm éteint et sans couleur ajouté
+
+======================================================================
+PORTE PASSAGER (1)
+Accoudoir de la porte passager
+======================================================================
+
+■ Lève-vitre passager (sur la porte passager) — CTRL_WINDOW_PASSENGER
+  Où : Accoudoir de la porte passager (X 0,2 / Y -0,69 / Z 0,72 m)
+  Type : Touche basculante à deux crans
+  Comment on l'utilise : Appuyer ou tirer le bord avant de la touche
+  Modes (2) :
+   • Descente / montée manuelle — 1er cran → La vitre bouge tant qu'on appuie ou tire
+   • Descente / montée automatique — 2e cran → Mouvement complet, anti-pincement à la montée
+  Lumière :
+   • Pictogramme rétroéclairé blanc (ICON_WINDOW_PASSENGER)
+   • Anneau LED HALO_WINDOW_PASSENGER (anneau LED de 0,5 mm qui suit le contour de la commande) : éteint (force 0), sans couleur (émission blanche neutre)
+  Modifié : v16 : anneau LED 0,5 mm éteint et sans couleur ajouté
+
+======================================================================
+PLAFONNIER (1)
+Au-dessus du rétroviseur intérieur
+======================================================================
+
+■ Appel d'urgence SOS (eCall) — CTRL_SOS
+  Où : Console de plafond, au-dessus du rétroviseur (X -0,16 / Y 0 / Z 1,4 m)
+  Type : Touche à appui sous un cache rabattable
+  Comment on l'utilise : Relever le cache, appui long 2 à 3 s
+  Modes (3) :
+   • Appel manuel — Appui long → Appel aux secours avec envoi de la position
+   • Appel automatique (automatique) → Déclenché seul en cas de choc
+   • Annulation — Appui court juste après le déclenchement → Annule un appel lancé par erreur
+  Lumière :
+   • Pictogramme rétroéclairé blanc (ICON_SOS)
+   • Anneau LED HALO_SOS (anneau LED de 0,5 mm qui suit le contour de la commande) : éteint (force 0), sans couleur (émission blanche neutre)
+   • Témoin rouge TT_SOS : éteint (force 0)
+     Quand : Témoin rouge allumé pendant l'appel (clignote pendant la connexion)
+  Modifié : v16 : anneau LED 0,5 mm éteint et sans couleur ajouté
+
+======================================================================
+ESPACE PIEDS ET PLANCHER (2)
+Garniture gauche de l'espace pieds et plancher à gauche du siège conducteur
+======================================================================
+
+■ Tirette d'ouverture du capot — CTRL_HOOD_RELEASE
+  Où : Garniture gauche de l'espace pieds conducteur, dans une niche (X 0,55 / Y 0,71 / Z 0,6 m)
+  Type : Palette à tirer (pivot)
+  Comment on l'utilise : Tirer la palette vers soi
+  Modes (1) :
+   • 1er cran — Tirer → Déverrouille le capot ; il faut ensuite lever le crochet de sécurité à l'avant
+  Lumière :
+   • Pictogramme rétroéclairé blanc (ICON_HOOD_RELEASE)
+   • Anneau LED HALO_HOOD_RELEASE (fond de la niche éclairable (zone, pas un anneau)) : éteint (force 0), sans couleur (émission blanche neutre)
+  Modifié : v24 : commande ajoutée avec son éclairage
+
+■ Tirette de trappe à carburant — CTRL_FUEL_FLAP
+  Où : Plancher entre le siège conducteur et la porte (style Toyota) (X -0,24 / Y 0,66 / Z 0,42 m)
+  Type : Palette à tirer vers le haut (pivot arrière, ~12°)
+  Comment on l'utilise : Tirer la palette vers le haut
+  Modes (1) :
+   • Ouverture — Tirer → Ouvre la trappe à carburant
+  Lumière :
+   • Pictogramme rétroéclairé blanc (ICON_FUEL_FLAP)
+   • Anneau LED HALO_FUEL_FLAP_LEVER (anneau autour de la palette) : éteint (force 0), sans couleur (émission blanche neutre)
+   • Anneau LED HALO_FUEL_FLAP (fond du socle éclairable (zone)) : éteint (force 0), sans couleur (émission blanche neutre)
+  Modifié : v24 : commande ajoutée avec son éclairage
+
+======================================================================
+AUTRES ÉLÉMENTS ACTIONNABLES (sans pivot CTRL_)
+======================================================================
+
+■ Volant (rotation) — STEERING_WHEEL
+  Type : Volant ovale 33 × 27 cm qui tourne autour de l'axe de la colonne
+  Comment on l'utilise : Tourner le volant
+  Modes (3) :
+   • Braquage — Tourner à gauche ou à droite → Environ 1,3 à 1,5 tour de chaque côté jusqu'à la butée (470° à 540°, valeur proposée)
+   • Retour au centre — Relâcher en sortie de virage → Revient seul au centre ; coupe le clignotant enclenché au cran
+   • Vibration (automatique) → Vibre (ancres ANCHOR_HAPTIC_L / _R) si l'aide au maintien de voie détecte un franchissement
+  Lumière : Aucun éclairage propre ; ses 15 commandes tournent avec lui, les manettes restent fixes
+
+■ Pédale de frein — PEDAL_BRAKE, PEDAL_BRAKE_ARM
+  Type : Pédale suspendue, pivot en haut (axe Y local)
+  Comment on l'utilise : Appuyer avec le pied droit
+  Modes (2) :
+   • Freinage — Enfoncer → Freine ; sur une électrique, le début de course récupère de l'énergie
+   • Condition de démarrage — Pied sur le frein → Nécessaire pour démarrer et pour changer de rapport
+  Lumière : Aucun
+
+■ Pédale d'accélérateur — PEDAL_ACCEL, PEDAL_ACCEL_ARM
+  Type : Pédale suspendue à picots, pivot en haut
+  Comment on l'utilise : Appuyer avec le pied droit
+  Modes (3) :
+   • Accélération — Enfoncer → Accélère
+   • Kick-down — Enfoncer au-delà du point dur → Dépasse la limite du limiteur
+   • Récupération — Relâcher → Ralentit en récupérant de l'énergie (fort en mode B)
+  Lumière : Aucun
+
+■ Repose-pieds conducteur et passager — FOOTREST_DRIVER, FOOTREST_PASSENGER
+  Type : Plaques fixes inclinées à nervures
+  Comment on l'utilise : Poser le pied
+  Lumière : Aucun
+
+■ Ceintures de sécurité avant (conducteur et passager) — SEATBELT_FL, SEATBELT_FR, SEATBELT_TONGUE_FL, SEATBELT_TONGUE_FR, SEATBELT_BUCKLE_FL, SEATBELT_BUCKLE_FR, SEATBELT_HEIGHT_ADJ_FL, SEATBELT_HEIGHT_ADJ_FR, SEATBELT_HEIGHT_BTN_FL, SEATBELT_HEIGHT_BTN_FR, SEATBELT_DRING_FL, SEATBELT_DRING_FR, SEATBELT_ANCHOR_FL, SEATBELT_ANCHOR_FR
+  Type : Ceinture 3 points : sangle, pêne, boucle à bouton rouge, réglage en hauteur à bouton
+  Comment on l'utilise : Tirer la sangle, enclencher le pêne, appuyer sur le bouton rouge pour libérer ; régler la hauteur au pied milieu
+  Modes (4) :
+   • Bouclée — Enclencher le pêne dans la boucle jusqu'au clic → Ceinture attachée ; le frein de parking peut se desserrer seul
+   • Libérée — Appui sur le bouton rouge PRESS de la boucle → Le pêne sort, la sangle s'enroule
+   • Réglage en hauteur — Appuyer sur le bouton du capot en goutte d'eau et faire glisser → Monte ou descend le renvoi de sangle (sangle au milieu de l'épaule)
+   • Blocage (automatique) → L'enrouleur se bloque en freinage brusque ou traction rapide
+  Lumière : Aucune LED ; l'alerte de ceinture non bouclée s'affiche au combiné (bouton de boucle rouge non lumineux)
+
+■ Sièges avant (conducteur et passager) — Siege_Conducteur_Assise, Siege_Conducteur_Dossier, Siege_Conducteur_Molette_Inclinaison, Siege_Passager_Assise, Siege_Passager_Dossier, Siege_Passager_Molette_Inclinaison
+  Type : Baquets à appuie-tête intégré ; molette d'inclinaison côté porte
+  Comment on l'utilise : Faire coulisser le siège ; tourner la molette d'inclinaison
+  Modes (2) :
+   • Coulissement — Déplacer l'assise d'avant en arrière (axe X) → Avance ou recule tout le siège (avancé de 120 mm en position de conduite en v26)
+   • Inclinaison du dossier — Tourner la molette (Siege_*_Molette_Inclinaison) → Le dossier pivote autour de l'axe Y de son origine
+  Lumière : Aucun
+
+■ Accoudoir central arrière — Siege_Arriere_Centre_Accoudoir
+  Type : Accoudoir rabattable dans le dossier central
+  Comment on l'utilise : Abaisser ou relever
+  Modes (2) :
+   • Rangé — Relevé dans le dossier → Place centrale utilisable
+   • Ouvert — Abaisser (0 à 90° autour de son arête basse) → Accoudoir pour les places arrière
+  Lumière : Aucun
+
+■ Accoudoir central avant / rangement — ARMREST_CENTER
+  Type : Couvercle à charnière arrière
+  Comment on l'utilise : Soulever le couvercle
+  Modes (2) :
+   • Fermé (automatique) → Accoudoir
+   • Ouvert — Soulever → Accès au vide-poches
+  Lumière : Aucun
+
+■ Aérateurs (ronds aux extrémités, centraux) — VENT_ROUND_L, VENT_ROUND_R, VENT_CENTER_L, VENT_CENTER_R
+  Type : Aérateurs orientables
+  Comment on l'utilise : Tourner la couronne (débit), orienter par le moyeu ou les ailettes
+  Modes (2) :
+   • Débit — Tourner la couronne → Ouvre ou ferme le flux
+   • Orientation — Pousser le moyeu / les ailettes → Dirige l'air
+  Lumière : Aucun
+
+■ Poignées intérieures de porte avant — DOOR_HANDLE_INT_FL, DOOR_HANDLE_INT_FR
+  Type : Poignée chromée dans une niche
+  Comment on l'utilise : Tirer la poignée
+  Modes (1) :
+   • Ouverture — Tirer → Ouvre la porte (déverrouille aussi la porte si elle est verrouillée, sur la plupart des modèles)
+  Lumière : Aucun
+
+■ Rétroviseurs extérieurs (pivots) — MIRROR_EXT_L, MIRROR_EXT_R, MIRROR_EXT_L_GLASS_PIVOT, MIRROR_EXT_R_GLASS_PIVOT
+  Type : Coques rabattables + glaces orientables, pilotées par la porte conducteur
+  Comment on l'utilise : Par les touches de la porte conducteur
+  Modes (2) :
+   • Rabattement — CTRL_MIRROR_FOLD → Rotation autour de Z local du pivot
+   • Réglage de la glace — CTRL_MIRROR_ADJUST → Rotation X et Z, ±8°
+  Lumière : Aucun
+
+■ Rétroviseur intérieur — MIRROR_INTERIOR
+  Type : Miroir sur rotule
+  Comment on l'utilise : Orienter à la main
+  Modes (1) :
+   • Orientation — Bouger le miroir → Pivote sur sa rotule
+  Lumière : Aucun
+
+■ Écran continu — SCREEN_MAIN
+  Type : Écran tactile unique : combiné derrière le volant, colonne d'infos, partie centrale en un seul plan incliné d'environ 21° vers la console (v30, sans pli)
+  Comment on l'utilise : Toucher, glisser
+  Modes (3) :
+   • Combiné (automatique) → Vitesse, P R N D, prochaine manœuvre, autonomie, témoins (défilement par la molette du volant)
+   • Colonne d'infos (automatique) → Radio, climat, état de l'assistant
+   • Partie centrale — Toucher → Interface v29 : barre d'état, GPS, trajet, détection, applications, climatisation (voir zone Écran central)
+  Lumière : Allumé dans le fichier (émission 1,3) ; texture screen_continu_v29.png 8000 × 3248
+
+■ Affichage tête haute — HUD_SURFACE
+  Type : Surface d'affichage (pas de geste)
+  Comment on l'utilise : —
+  Modes (1) :
+   • Affichage (automatique) → Direction, distance, vitesse
+  Lumière : Allumé dans le fichier (émission 2,2)
+
+======================================================================
+ÉCLAIRAGES D'AMBIANCE
+======================================================================
+
+■ Bande LED du pied du pare-brise — LEDSTRIP_SEG_01 à 16, LEDSTRIP_SIDE_L_01 à 06, LEDSTRIP_SIDE_R_01 à 06
+  État dans le fichier : Éteinte depuis la v25 (force 0)
+  Réglage : Remettre la force d'origine 7 et la couleur blanc chaud (1 ; 0,8 ; 0,55), gardées dans les propriétés emission_force_origine et emission_couleur_origine
+
+■ Filets d'ambiance planche, console, portes — AMBIENT_DASH_UPPER, AMBIENT_DASH_LOWER(_END_L/_R), AMBIENT_CONSOLE_L/R, AMBIENT_DOOR_L/R, AMBIENT_DOOR_MODULE_L/R
+  État dans le fichier : Allumés en bleu (0,15 ; 0,45 ; 1), force 6
+  Réglage : Couleur et force réglables sur MAT_AMBIENT_DASH
+
+■ Veilleuses de plancher — FOOTWELL_LIGHT_L, FOOTWELL_LIGHT_R
+  État dans le fichier : Allumées en bleu, force 6
+  Réglage : Même matériau que les filets
+
+■ Fond des porte-gobelets — CUPHOLDER_1_LIGHT, CUPHOLDER_2_LIGHT
+  État dans le fichier : Allumés en bleu, force 6
+  Réglage : Même matériau que les filets
+
+■ Anneaux bleus des touches assistant IA — RING_LIGHT_VOICE, RING_LIGHT_VOICE_CONSOLE
+  État dans le fichier : Allumés en bleu, force 6, en permanence
+
+■ LED infrarouges de la caméra conducteur — DMS_IR_LED_L, DMS_IR_LED_R
+  État dans le fichier : Lueur rouge sombre, force 0,3 (rendu de l'infrarouge)
+
+======================================================================
+POINTS À VÉRIFIER (relevés dans le fichier)
+======================================================================
+- HALO_VOICE (Assistant IA / commande vocale (volant)) : éteint, mais garde une couleur de départ orange chaud (les autres anneaux sont sans couleur).
+- HALO_CLUSTER_NAV (Molette du combiné) : éteint, mais garde une couleur de départ orange chaud (les autres anneaux sont sans couleur).
+- TT_LANE_ASSIST (Aide au maintien de voie) : témoin rouge par défaut ; vert recommandé (usage du marché).
+- TT_STEERING_HEAT (Volant chauffant) : témoin rouge par défaut ; ambre recommandé (usage du marché).
+- HALO_GEAR_SELECTOR (Sélecteur de vitesses (by-wire)) : éteint, mais garde une couleur de départ orange chaud (les autres anneaux sont sans couleur).
+- TT_GEAR_D : témoin allumé dans le fichier (ALLUMÉ, force 2,5), pour montrer le rapport engagé.
+- HALO_START_STOP (Start & Stop (démarrage / arrêt)) : anneau allumé en bleu, force 6, alors que les autres anneaux sont éteints et sans couleur.
+- HALO_VOICE_CONSOLE (Assistant IA / commande vocale (console)) : éteint, mais garde une couleur de départ orange chaud (les autres anneaux sont sans couleur).
+
+======================================================================
+HISTORIQUE DES MODIFICATIONS
+======================================================================
+- v7 : pare-brise élargi (bulle avant, toit avant recule de 14 cm, montants A affinés)
+- v7 : commandes redimensionnées et harmonisées, positions inchangées
+- v7 : rétroviseurs extérieurs intégrés MIRROR_EXT_L / MIRROR_EXT_R
+- v8 : commandes du volant intégrées aux branches : platines laquées galbées, touches affleurantes, jonc satiné
+- v9 : écrans intégrés dans un bandeau vitré noir continu (combiné, multimédia, passager)
+- v9 : casquette anti-reflets, filets d'ambiance AMBIENT_DASH_UPPER / AMBIENT_DASH_LOWER
+- v9 : aérateurs ronds VENT_ROUND_L / VENT_ROUND_R intégrés aux extrémités du bandeau
+- v10 : écran unique continu de derrière le volant jusqu'à la console, partie centrale inclinée
+- v10 : écran passager supprimé (bandeau noir conservé)
+- v10 : commandes de climatisation, warning et audio déplacées sur CONSOLE_CONTROL_BAR entre les sièges
+- v11 : sellerie nappa macchiato matelassée, bois pores ouverts, contre-portes harmonisées
+- v11 : éclairage d'ambiance continu (planche, portes, console, pieds)
+- v11 : bande LED fine à la base du pare-brise (16 segments, identifiants inchangés)
+- v11 : couvercle de moyeu lisse STEERING_HUB_COVER + ancre ANCHOR_WHEEL_LOGO
+- v12 : logo au centre du volant (WHEEL_LOGO)
+- v12 : raccords porte / planche DOOR_DASH_JUNCTION_L/R
+- v12 : rétroviseurs du fichier FBX fourni (MIRROR_EXT_*_BASE / _HOUSING)
+- v12 : socle d'écran arrondi fondu dans la console bois
+- v12 : sélecteur de vitesses réaliste + affichage P R N D + CTRL_PARK_BUTTON
+- v12 : Start & Stop central Ø36 mm
+- v12 : bande LED blanc chaud à la base du pare-brise
+- v13 : éclairage sur la manette gauche : CTRL_LIGHT_RING (AUTO/veilleuses/croisement), CTRL_FOG_RING (AB avant/arrière)
+- v13 : CTRL_HEADLAMP_LEVEL et CTRL_DASH_BRIGHTNESS : commandes virtuelles dans l'écran
+- v13 : bande LED le long du pare-brise
+- v13 : porte-gobelets creusés
+- v13 : modules de contre-porte et poignées chromées
+- v13 : dessous de planche fermé
+- v13 : CTRL_VOICE_CONSOLE
+- v13 : habitacle noir
+- v14 : bande LED prolongée le long des vitres avant jusqu'à leur milieu (LEDSTRIP_SIDE_L_01..06, LEDSTRIP_SIDE_R_01..06)
+- v15 : anneaux lumineux bleus RING_LIGHT_VOICE et RING_LIGHT_VOICE_CONSOLE autour des touches assistant IA
+- v16 : anneau lumineux 0,5 mm (HALO_<ID>, MAT_HALO_<ID>) autour de chaque touche, éteint et sans couleur par défaut
+- v16 : Textures Poliigon réelles : sièges en tissu (jacquard noir + tissu losangé noir matelassé), cuir lisse noir, suédine noire, frêne noir, moquette, plastiques grainés noirs, inox brossé.
+- v17 : Sièges avant remplacés : baquets à appuie-tête intégré (réf. photo), coque cuir noir lisse, inserts cuir noir perforé (dossier 3 sections, assise 2 sections), passepoils gris, socle noir et molette d'inclinaison.
+- v17 : Hiérarchie : Siege_*_Assise (parent) > Siege_*_Dossier (pivot d'inclinaison) > inserts / passepoils.
+- v17 : Supprimés : anciens appuie-tête séparés, tiges chromées, coutures cuivre des sièges avant. Banquette arrière inchangée.
+- v18 : Sièges arrière remplacés par des sièges du même style : 2 places latérales baquets à appuie-tête intégré, place centrale plus étroite, plus plate et surélevée avec petit appuie-tête intégré et accoudoir rabattable (Siege_Arriere_Gauche/Centre/Droit_*). Ancienne banquette supprimée.
+- v18 : Tous les sièges en tissu Poliigon noir : chenille unie (7415) sur coques et flancs, tissu tissé (8446) sur les inserts ; passepoils gris conservés.
+- v18 : Console : commande vocale à l'ancienne place du Start & Stop ; Start & Stop (côté conducteur) et levier côte à côte, paire centrée sur la largeur de la console.
+- v18 : Bande LED du pare-brise et prolongements latéraux : 6,8 mm de large (au lieu de 3,4), gorge 12 mm.
+- v18 : Manettes derrière le volant rallongées de 45 mm, même point de fixation.
+- v19 : Planche de bord (MAT_DASH_SOFTTOUCH) : texture moins granuleuse, grain plus fin et relief adouci.
+- v20 : Espace pieds avant refait d'après la photo de référence : panneau bas de planche grainé avec ligne de rupture (DASH_KNEE_PANEL_L/R), plancher incliné (TOE_BOARD_L/R), tapis caoutchouc à nervures obliques (FLOOR_MAT_FL/FR).
+- v20 : Conducteur : repose-pied incliné (FOOTREST_DRIVER), frein large à nervures (PEDAL_BRAKE) et accélérateur à picots (PEDAL_ACCEL) suspendus, bras acier, pivots à l'origine des objets ; accélérateur à droite du frein ; tirette de capot (HOOD_RELEASE). Support PEDAL_BRACKET supprimé.
+- v20 : Passager : même habillage sans pédales, repose-pied large incliné (FOOTREST_PASSENGER).
+- v21 : Haut-parleurs des portes avant (SPK_DOOR_FL / SPK_DOOR_FR) : grille intégrée quadrangulaire arrondie en métal anthracite brossé micro-perforé (MAT_GRILLE_HP_ANTHRACITE), lunette chanfreinée noire ; anneaux chromés et caches ronds supprimés ; pas de logo de marque.
+- v22 : Grille des haut-parleurs avant (MAT_GRILLE_HP_ANTHRACITE) : motif de fentes oblongues inclinées à 30°, nervures arrondies, métal graphite (réf. photo).
+- v23 : Rétroviseurs extérieurs raccordés à la carrosserie : bras sculpté noir laqué fixé sur la ligne de caisse de la porte (MIRROR_EXT_L_ARM / MIRROR_EXT_R_ARM), embases FBX flottantes masquées (MIRROR_EXT_*_BASE).
+- v24 : 6 touches à gauche du volant (sous l'aérateur, derrière la manette) avec anneau LED fin éteint, sans cercle argenté ; tirette de capot dans une niche à fond éclairable ; tirette de trappe à carburant au plancher à gauche du siège conducteur (style Toyota), fond éclairable.
+- v25 : Bande LED du bas du pare-brise et prolongements latéraux éteints (Force d'émission 0) ; valeurs d'origine gardées dans les propriétés emission_force_origine / emission_couleur_origine des matériaux MAT_LEDSTRIP_*.
+- v26 : Sièges avant avancés de 120 mm en position de conduite (assise, dossier, inserts, socle, molette, passepoils, boucles de ceinture).
+- v27 : Ceintures avant détaillées : réglage en hauteur en goutte d'eau avec bouton (SEATBELT_HEIGHT_ADJ_*, BTN_SEATBELT_HEIGHT_*), renvoi triangulaire noir (SEATBELT_DRING_*), sangle noire tissée 48 mm le long du pied milieu (SEATBELT_FL/FR), pêne argenté à manchon noir (SEATBELT_TONGUE_*), boucle de siège à bouton rouge (SEATBELT_BUCKLE_*), ancrage bas (SEATBELT_ANCHOR_*).
+- v28 : Manettes : un anneau lumineux 0,5 mm, éteint et sans couleur, pour chaque commande. Gauche : HALO_LIGHT_RING (bague d'éclairage), HALO_FOG_RING (bague antibrouillards), HALO_STALK_LEFT_TIP (embout feux de route / appel de phares), HALO_STALK_LEFT replacé sur le corps (clignotants). Droite : HALO_WIPER_SPEEDS (vitesses d'essuie-glace), HALO_WASHER_FRONT (lave-glace avant). HALO_STALK_LEFT/RIGHT et HALO_REAR_WIPER passés de orange à blanc neutre éteint.
+- v29 : Écran central : nouvelle interface (texture screen_continu_v29.png, 8000 × 3248). Barre d'état : heure, micro de l'assistant (SCREEN_UI_MIC_UNDERLINE bleu + SCREEN_UI_MIC_DOT vert/rouge, pivot CTRL_SCREEN_MIC), 5G, wifi, bluetooth. GPS en temps réel et vue globale du trajet à gauche, détection de l'environnement (véhicules, piétons, vélos, trottinettes, voiture noire) à droite, icônes Navigation / Téléphone / Musique / Véhicule, températures conducteur et passager, sièges chauffants, ventilation AUTO A/C. Zones tactiles CTRL_SCREEN_*.
+- v30 : Écran central en un seul plan incliné d'environ 21° (plus de pli entre la barre d'état et le reste) : bords haut et bas inchangés, raccord progressif avec le bandeau du combiné côté conducteur, face avant du socle SCREEN_CENTER_SPINE recollée au nouveau plan, dos SCREEN_CENTER_BACK ajouté pour fermer le coin en haut, traitement antireflet de MAT_SCREEN_MAIN. Micro et zones tactiles replacés.

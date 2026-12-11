@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Cockpit intuitif — prototype WebXR (lot 1)</title>
+  <!-- Seul asset externe autorisé au lot 1 : A-Frame 1.8.0 (CDN officiel). -->
+  <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
+  <link rel="icon" href="data:,"/>
+  <link rel="stylesheet" href="./style.css"/>
+</head>
+<body>
+  <!-- ============ PANNEAU EXPÉRIMENTATEUR (EXPERIMENTER_PANEL) — hors expérience conducteur ============ -->
+  <main class="lab" id="lab" aria-label="Panneau expérimentateur">
+    <header>
+      <div>
+        <span class="eyebrow">FUTURES OF MOBILITY · PROTOTYPE · LOT 1</span>
+        <h1>Cockpit intuitif</h1>
+        <p>Simulation UX : aucun capteur, aucune IA réelle, aucun pilotage de véhicule.</p>
+      </div>
+      <button type="button" class="ghost" data-lab="toggle-panel" title="Masquer le panneau (L)">Masquer</button>
+    </header>
+
+    <section>
+      <h2>Scénario</h2>
+      <div class="row">
+        <button type="button" data-lab="start" data-scenario="S1_FOG_LIGHTS">S1 · Antibrouillards</button>
+        <button type="button" data-lab="start" data-scenario="S2_INTERSECTION_CYCLIST" disabled title="Prévu au lot 2">S2 · Carrefour (lot 2)</button>
+      </div>
+      <div class="row">
+        <button type="button" data-lab="pause">Pause / reprise</button>
+        <button type="button" data-lab="reset">Réinitialiser</button>
+      </div>
+      <dl class="readout">
+        <dt>Scénario</dt><dd id="ro-scenario">—</dd>
+        <dt>Agent</dt><dd id="ro-agent">—</dd>
+        <dt>Commandes</dt><dd id="ro-controls">—</dd>
+      </dl>
+    </section>
+
+    <section>
+      <h2>Demande du conducteur <small>voix simulée, saisie par l’expérimentateur</small></h2>
+      <form id="say-form" class="row" autocomplete="off">
+        <input id="say-input" type="text" placeholder="Phrase entendue…" aria-label="Phrase entendue"/>
+        <button type="submit">Envoyer</button>
+      </form>
+      <div id="quick-phrases" class="chips" aria-label="Phrases rapides"></div>
+    </section>
+
+    <section>
+      <h2>Gestes du conducteur <small>secours si la souris ou le contrôleur manque</small></h2>
+      <div class="row">
+        <button type="button" data-lab="agent-button">Appuyer sur AIDE</button>
+        <button type="button" data-lab="press-fog">Appuyer antibrouillards</button>
+        <button type="button" data-lab="stop">Stop</button>
+      </div>
+    </section>
+
+    <section>
+      <h2>Réglages</h2>
+      <label class="field">Mode d’assistance <select id="mode"></select></label>
+      <label class="check"><input type="checkbox" id="voice"/> Lecture vocale (facultative) <span id="voice-status"></span></label>
+      <label class="field">Hauteur des yeux <output id="height-out"></output>
+        <input type="range" id="height" min="1.20" max="1.80" step="0.01"/></label>
+      <button type="button" data-lab="recenter">Recentrer la vue</button>
+    </section>
+
+    <section id="vik-panel">
+      <h2>Agent vocal</h2>
+      <label class="field inline">Agent
+        <select id="agent-mode"><option value="auto">automatique (VIK si le studio est ouvert)</option><option value="simulated">simulé (prototype)</option><option value="vik">VIK (studio de l’équipe)</option></select></label>
+      <dl class="readout">
+        <dt>Agent actif</dt><dd id="vik-agent-now">—</dd>
+        <dt>Liaison</dt><dd id="vik-link">—</dd>
+        <dt>Moteur</dt><dd id="vik-engine">—</dd>
+        <dt>Script</dt><dd id="vik-script">—</dd>
+        <dt>État</dt><dd id="vik-state">—</dd>
+        <dt>Décision</dt><dd id="vik-decision">—</dd>
+        <dt>Prévu</dt><dd id="vik-line">—</dd>
+        <dt>OSC</dt><dd id="vik-osc">—</dd>
+      </dl>
+      <div class="row">
+        <button type="button" data-vik="start">Démarrer</button>
+        <button type="button" data-vik="interrupt">Interrompre</button>
+        <button type="button" data-vik="stop">Arrêter</button>
+      </div>
+      <label class="check"><input type="checkbox" id="vik-inject" checked/> Envoyer le script à Gemini en début de conversation</label>
+    </section>
+
+    <section>
+      <h2>Environnement 360° <small id="env-status">—</small></h2>
+      <div class="row">
+        <button type="button" data-lab="env-toggle">Lire / pause le trajet</button>
+        <label class="field inline">Qualité <select id="env-quality"><option value="4k">4K (casque)</option><option value="2k">2K (léger)</option></select></label>
+      </div>
+      <p class="hint">S1 se joue véhicule à l’arrêt : image fixe. La pause du scénario met aussi la vidéo en pause.</p>
+      <h2>Bande LED <small>contrôle visuel (Vue 3), sans lien avec un risque</small></h2>
+      <div class="row">
+        <button type="button" data-lab="led" data-direction="left" data-level="INFO">Gauche · info</button>
+        <button type="button" data-lab="led" data-direction="center" data-level="VIGILANCE">Centre · vigilance</button>
+        <button type="button" data-lab="led" data-direction="right" data-level="URGENT">Droite · urgence</button>
+        <button type="button" data-lab="led">Éteindre</button>
+      </div>
+      <p class="hint" id="model-status">Habitacle : chargement…</p>
+    </section>
+
+    <section>
+      <h2>Journal</h2>
+      <div id="summary" class="summary" hidden></div>
+      <button type="button" data-lab="export">Exporter le journal (JSON)</button>
+      <ol id="live-log" class="log" aria-label="Derniers événements"></ol>
+    </section>
+
+    <div id="status" role="status" aria-live="polite">Chargement…</div>
+    <details class="keys"><summary>Raccourcis clavier</summary><ul id="key-list"></ul></details>
+  </main>
+  <button type="button" id="lab-reopen" class="reopen" data-lab="toggle-panel" hidden>Panneau (L)</button>
+
+  <!-- ============ SCÈNE 3D ============
+       Contrat §09 : 1 unité = 1 m ; +Y haut ; avant du véhicule vers -Z ; +X à droite du conducteur.
+       Origine COCKPIT_ROOT = centre du véhicule au niveau du sol. Conducteur à gauche (x = -0,37).
+       Habitacle : modèle GLB de l'équipe (assets/models/cockpit.glb, généré par tools/blender/build_cockpit.py),
+       chargé par src/ui/cockpitModel.js. Les volumes primitifs ci-dessous servent de REPLI si le GLB manque.
+       Extérieur : vidéo / image 360° (src/ui/environmentView.js) ; décor synthétique en repli.
+       Textes en textures canvas (composant ci-panel, accents français) : voir src/ui/components.js. -->
+  <a-scene
+    renderer="antialias: true; colorManagement: true; foveationLevel: 1; toneMapping: ACESFilmic; exposure: 1.05"
+    shadow="type: pcf; autoUpdate: false"
+    xr-mode-ui="enabled: true; XRMode: vr"
+    webxr="referenceSpaceType: local; requiredFeatures: local; optionalFeatures: local-floor"
+    background="color: #C7D7E8">
+
+    <!-- Éclairage du cockpit PBR : ciel couvert (hémisphère) + soleil voilé ; l'ombre est calculée une fois
+         (cockpit statique : coût quasi nul ensuite). Les reflets viennent de la prise de vue 360°. -->
+    <a-entity id="LIGHT_SKY" light="type: hemisphere; color: #E8EEF5; groundColor: #4A4E55; intensity: 1.1"></a-entity>
+    <a-entity id="LIGHT_SUN" position="-1.6 4 -2.2"
+      light="type: directional; color: #FFF4E6; intensity: 1.8; castShadow: true; shadowMapWidth: 2048; shadowMapHeight: 2048;
+             shadowCameraLeft: -1.3; shadowCameraRight: 1.3; shadowCameraTop: 1.3; shadowCameraBottom: -1.3;
+             shadowCameraNear: 0.5; shadowCameraFar: 9; shadowBias: -0.0004; shadowRadius: 2; target: #COCKPIT_ROOT"></a-entity>
+
+    <a-entity id="COCKPIT_ROOT">
+      <!-- DRIVER_RIG : place conducteur. Hauteur des yeux = data/config.json > world.defaultCameraHeightM (réglable). -->
+      <a-entity id="DRIVER_RIG" position="-0.37 0 0">
+        <a-entity id="CAMERA_DRIVER" position="0 1.55 0"
+          camera="fov: 80"
+          look-controls="pointerLockEnabled: false; magicWindowTrackingEnabled: false"
+          wasd-controls="enabled: false"
+          cursor="rayOrigin: mouse; fuse: false"
+          raycaster="objects: .clickable; far: 3; interval: 50"></a-entity>
+        <!-- Manettes : mains animées (hand-controls) à la place du modèle de manette, rayon pour viser.
+             Mains nues : src/ui/hands.js (suivi des mains, appui du bout de l'index). -->
+        <a-entity id="CONTROLLER_LEFT" laser-controls="hand: left; model: false" hand-controls="hand: left; handModelStyle: highPoly; color: #D9B39A"
+          raycaster="objects: .clickable; far: 3"></a-entity>
+        <a-entity id="CONTROLLER_RIGHT" laser-controls="hand: right; model: false" hand-controls="hand: right; handModelStyle: highPoly; color: #D9B39A"
+          raycaster="objects: .clickable; far: 3"></a-entity>
+      </a-entity>
+
+      <!-- PRIMITIVE_COCKPIT : habitacle de repli (lot 1), masqué quand le GLB est chargé. -->
+      <a-entity id="PRIMITIVE_COCKPIT">
+      <a-box material="shader: flat; color: #27324D" position="0 0.42 -0.2" width="1.76" height="0.06" depth="1.6"></a-box>
+      <a-box material="shader: flat; color: #2A3450" position="0 1.755 -0.1" width="1.76" height="0.05" depth="0.75"></a-box>
+      <a-box material="shader: flat; color: #222C45" position="-0.9 0.95 -0.15" width="0.06" height="0.55" depth="0.9"></a-box>
+      <a-box material="shader: flat; color: #222C45" position="0.9 0.95 -0.15" width="0.06" height="0.55" depth="0.9"></a-box>
+      <a-box material="shader: flat; color: #1F2840" position="-0.83 1.45 -0.715" rotation="45.6 0 0" width="0.07" height="0.76" depth="0.06"></a-box>
+      <a-box material="shader: flat; color: #1F2840" position="0.83 1.45 -0.715" rotation="45.6 0 0" width="0.07" height="0.76" depth="0.06"></a-box>
+      <a-box material="shader: flat; color: #33415F" position="0 1.08 -1.65" width="1.7" height="0.1" depth="1.25"></a-box>
+
+      <a-entity id="DASHBOARD">
+        <a-box material="shader: flat; color: #1B2742" position="0 1.0 -0.80" width="1.7" height="0.36" depth="0.44"></a-box>
+        <a-box material="shader: flat; color: #24314F" position="0 1.186 -0.80" width="1.7" height="0.012" depth="0.44"></a-box>
+        <a-plane material="shader: flat; color: #26355A" position="0 1.0 -0.578" width="1.7" height="0.36"></a-plane>
+        <a-box material="shader: flat; color: #16203A" position="-0.37 1.225 -0.69" width="0.44" height="0.07" depth="0.2"></a-box>
+      </a-entity>
+
+      <a-entity id="STEERING_WHEEL" position="-0.37 1.10 -0.47" rotation="-25 0 0">
+        <a-torus radius="0.19" radius-tubular="0.018" segments-tubular="40" segments-radial="8" material="shader: flat; color: #11182A"></a-torus>
+        <a-cylinder radius="0.05" height="0.05" rotation="90 0 0" material="shader: flat; color: #1E2940"></a-cylinder>
+        <a-box width="0.36" height="0.03" depth="0.02" material="shader: flat; color: #151E33"></a-box>
+        <a-box width="0.03" height="0.17" depth="0.02" position="0 -0.09 0" material="shader: flat; color: #151E33"></a-box>
+        <a-cylinder radius="0.03" height="0.22" position="0 0 -0.12" rotation="90 0 0" material="shader: flat; color: #10172A"></a-cylinder>
+      </a-entity>
+      </a-entity><!-- /PRIMITIVE_COCKPIT -->
+
+      <!-- PHYSICAL_CONTROLS : chaque commande = zone de clic invisible (plus grande que le visuel, A06)
+           + bouton visible (.cap) + témoin (.tell) + libellé canvas (data-label).
+           data-ring = « largeur hauteur z y » de l'anneau de focus ; data-halo = « largeur hauteur dx dy » du halo. -->
+      <a-entity id="PHYSICAL_CONTROLS" position="0 0 -0.575">
+        <a-entity id="HEADLIGHT_BUTTON" data-action="control.press" data-target="HEADLIGHT_BUTTON"
+          position="-0.72 1.115 0" geometry="primitive: box; width: 0.14; height: 0.125; depth: 0.04" material="visible: false"
+          data-ring="0.089 0.064 0.009 0.01" data-halo="0.1 0.062 0 0.01">
+          <a-box class="cap" width="0.075" height="0.05" depth="0.02" position="0 0.01 0.01" material="shader: flat; color: #4A5878"></a-box>
+          <a-box class="tell" width="0.02" height="0.006" depth="0.004" position="0 0.024 0.021" material="shader: flat; color: #2A3450"></a-box>
+          <a-entity class="label" data-label="HEADLIGHT_BUTTON" position="0 -0.047 0.002"></a-entity>
+        </a-entity>
+
+        <a-entity id="FOG_LIGHT_BUTTON" data-action="control.press" data-target="FOG_LIGHT_BUTTON"
+          position="-0.72 0.985 0" geometry="primitive: box; width: 0.14; height: 0.125; depth: 0.04" material="visible: false"
+          data-ring="0.089 0.064 0.009 0.01" data-halo="0.1 0.062 0 0.01">
+          <a-box class="cap" width="0.075" height="0.05" depth="0.02" position="0 0.01 0.01" material="shader: flat; color: #4A5878"></a-box>
+          <a-box class="tell" width="0.02" height="0.006" depth="0.004" position="0 0.024 0.021" material="shader: flat; color: #2A3450"></a-box>
+          <a-entity class="label" data-label="FOG_LIGHT_BUTTON" position="0 -0.047 0.002"></a-entity>
+        </a-entity>
+
+        <a-entity id="AGENT_BUTTON" data-action="agent.button" data-target="AGENT_BUTTON"
+          position="-0.025 1.02 0" geometry="primitive: box; width: 0.11; height: 0.10; depth: 0.04" material="visible: false"
+          data-ring="0.094 0.072 0.009 0.008">
+          <a-box class="cap" width="0.08" height="0.058" depth="0.02" position="0 0.008 0.01" material="shader: flat; color: #3B5CCC"></a-box>
+          <a-entity class="label on-cap" data-label="AGENT_BUTTON" position="0 0.008 0.0205"></a-entity>
+        </a-entity>
+
+        <!-- Même commande vocale, touche de la console centrale entre les sièges (CTRL_VOICE_CONSOLE du cockpit Stellantis) :
+             même action que AGENT_BUTTON. Active seulement si le modèle chargé possède cette touche (data-model-only). -->
+        <a-entity id="AGENT_BUTTON_CONSOLE" data-action="agent.button" data-target="AGENT_BUTTON_CONSOLE" data-model-only
+          position="0 0 0" geometry="primitive: box; width: 0.03; height: 0.03; depth: 0.02" material="visible: false"
+          data-ring="0.04 0.04 0.01 0"></a-entity>
+
+        <a-entity id="CLIMATE_CONTROL" data-action="control.press" data-target="CLIMATE_CONTROL"
+          position="0.50 1.02 0" geometry="primitive: box; width: 0.11; height: 0.12; depth: 0.05" material="visible: false"
+          data-ring="0.082 0.082 0.004 0.012" data-halo="0.096 0.096 0 0.012">
+          <a-cylinder class="cap" radius="0.032" height="0.03" rotation="90 0 0" position="0 0.012 0.015" material="shader: flat; color: #4A5878"></a-cylinder>
+          <a-box class="tell" width="0.02" height="0.006" depth="0.004" position="0 0.03 0.0315" material="shader: flat; color: #2A3450"></a-box>
+          <a-entity class="label" data-label="CLIMATE_CONTROL" position="0 -0.04 0.002"></a-entity>
+        </a-entity>
+
+        <!-- FOG_LIGHT_HIGHLIGHT : halo de localisation (A04), déplacé sur la commande montrée par l'agent. -->
+        <a-entity id="FOG_LIGHT_HIGHLIGHT" visible="false" position="-0.72 0.995 0.034"></a-entity>
+      </a-entity>
+
+      <!-- ASSISTANT_INDICATOR : voyant d'état + écran de réponse (sous-titres) + boutons de réponse.
+           Écran intégré au tableau de bord : pas de texte flottant devant les yeux en VR. -->
+      <a-entity id="ASSISTANT_INDICATOR" position="0.215 1.03 -0.50" rotation="-12 -14 0">
+        <a-plane id="ASSISTANT_BEZEL" width="0.305" height="0.262" position="0 0.006 -0.004" material="shader: flat; color: #0A1330"></a-plane>
+        <a-entity id="ASSISTANT_SCREEN" position="0 0.05 0"></a-entity>
+        <a-circle id="ASSISTANT_LIGHT" radius="0.008" position="-0.118 0.108 0.002" material="shader: flat; color: #5A6785"></a-circle>
+        <a-entity id="CHIP_1" class="chip" position="-0.07 -0.046 0" visible="false"></a-entity>
+        <a-entity id="CHIP_2" class="chip" position="0.07 -0.046 0" visible="false"></a-entity>
+        <a-entity id="CHIP_3" class="chip" position="-0.07 -0.092 0" visible="false"></a-entity>
+        <a-entity id="CHIP_4" class="chip" position="0.07 -0.092 0" visible="false"></a-entity>
+      </a-entity>
+
+      <!-- WINDSHIELD : bande LED à la BASE du pare-brise, trois régions gauche / centre / droite (§06).
+           Éteinte au lot 1 ; utilisée au lot 2 (S2). -->
+      <a-entity id="WINDSHIELD">
+        <a-plane width="1.62" height="0.74" position="0 1.44 -0.715" rotation="45.6 0 0"
+          material="shader: flat; color: #BFD3EA; transparent: true; opacity: 0.07; side: double; depthWrite: false"></a-plane>
+        <a-box id="LED_LEFT" position="-0.5 1.195 -0.95" width="0.46" height="0.012" depth="0.03" material="shader: flat; color: #2B3550"></a-box>
+        <a-box id="LED_CENTER" position="0 1.195 -0.95" width="0.46" height="0.012" depth="0.03" material="shader: flat; color: #2B3550"></a-box>
+        <a-box id="LED_RIGHT" position="0.5 1.195 -0.95" width="0.46" height="0.012" depth="0.03" material="shader: flat; color: #2B3550"></a-box>
+        <a-entity id="HUD_NAVIGATION" visible="false" position="-0.37 1.26 -0.93"><!-- TODO lot 3 : HUD (E01/E05) --></a-entity>
+      </a-entity>
+    </a-entity>
+
+    <!-- URBAN_ROOT (référentiel monde) : décor statique au lot 1, animé au lot 2 (S2). -->
+    <a-entity id="URBAN_ROOT">
+      <!-- SYNTHETIC_DECOR : décor de repli, masqué dès qu'une prise de vue 360° est affichée. -->
+      <a-entity id="SYNTHETIC_DECOR">
+      <a-plane rotation="-90 0 0" width="60" height="60" position="0 -0.01 -10" material="shader: flat; color: #A9B6B8"></a-plane>
+      <a-plane id="ROAD" rotation="-90 0 0" width="6.4" height="40" position="-1.4 0 -10" material="shader: flat; color: #4A505B"></a-plane>
+      <a-plane rotation="-90 0 0" width="0.12" height="40" position="-1.4 0.002 -10" material="shader: flat; color: #D9DEE6"></a-plane>
+      <a-plane id="INTERSECTION" rotation="-90 0 0" width="40" height="6" position="0 0.001 -9.5" material="shader: flat; color: #4A505B"></a-plane>
+      <a-box id="BUILDING_OCCLUDER" position="5.6 2.5 -3.8" width="3.2" height="5" depth="5.4" material="shader: flat; color: #B6BAC6"></a-box>
+      <a-box position="-7.2 3 -3.5" width="5" height="6" depth="6" material="shader: flat; color: #B2B7C7"></a-box>
+      <a-box position="-7.2 3.5 -16" width="5" height="7" depth="7" material="shader: flat; color: #AEB4C2"></a-box>
+      <a-box position="6.5 3 -16" width="5" height="6" depth="7" material="shader: flat; color: #B9BDC6"></a-box>
+      <a-box id="PARKED_VEHICLE" position="2.6 0.6 -5.6" width="1.6" height="1.2" depth="3.6" material="shader: flat; color: #627A8F"></a-box>
+      </a-entity><!-- /SYNTHETIC_DECOR -->
+      <!-- CYCLIST : masqué au lot 1. Lot 2 : vérité simulée ≠ perception de l'agent. -->
+      <a-entity id="CYCLIST" position="7 0.6 -8.6" visible="false">
+        <a-torus position="-0.2 -0.35 0" radius="0.25" radius-tubular="0.024" material="shader: flat; color: #121A29"></a-torus>
+        <a-torus position="0.27 -0.35 0" radius="0.25" radius-tubular="0.024" material="shader: flat; color: #121A29"></a-torus>
+        <a-box position="0 0.05 0" width="0.20" height="0.5" depth="0.15" material="shader: flat; color: #E7AA44"></a-box>
+        <a-sphere position="0 0.46 0" radius="0.14" material="shader: flat; color: #E8C4A5"></a-sphere>
+      </a-entity>
+    </a-entity>
+  </a-scene>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

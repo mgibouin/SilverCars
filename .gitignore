@@ -1,0 +1,7 @@
+# Fichiers trop lourds pour GitHub (limite de 100 Mo par fichier) : à partager à part, ou via Git LFS.
+*.mp4
+citadine_pebble_cockpit_v30_COMPLET.blend
+cockpit Stellantis_COMPLET.blend
+*.blend1
+# Doublon du fichier de l'agent VIK (identique à louis-copilote-michel.vik.json)
+louis-copilote-michel.vik (1).json

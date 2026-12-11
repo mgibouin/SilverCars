@@ -1,0 +1,53 @@
+{
+  "schema_version": "1.0",
+  "description": "États de la simulation (non certifiés pour un vrai véhicule)",
+  "scenario": {
+    "initial": "IDLE",
+    "states": ["IDLE", "ONBOARDING", "READY", "RUNNING", "AWAITING_DRIVER", "RESOLVED", "REVIEW", "PAUSED", "ERROR"],
+    "rules": [
+      "Toute scène peut être réinitialisée depuis READY, RUNNING, AWAITING_DRIVER, RESOLVED, PAUSED et ERROR.",
+      "Aucune collision simulée n'est animée en cas de choix proceed : figer la scène avant le conflit.",
+      "Une requête de pause arrête le mouvement, l'audio, les minuteurs et l'escalade automatique.",
+      "Le reset annule les temporisations en cours, les halos, les LED, le vélo et les sorties vocales."
+    ]
+  },
+  "agent": {
+    "initial": "SILENT",
+    "states": ["SILENT", "LISTENING", "INTERPRETING", "RESPONDING", "WAITING_USER", "CANCELLED", "ERROR"],
+    "rules": [
+      "L'agent ne fait que guider ou proposer des actions.",
+      "L'interruption est toujours possible.",
+      "Un événement urgent simulé prioritaire interrompt la réponse non urgente.",
+      "Une demande inconnue déclenche une clarification et aucune action."
+    ]
+  },
+  "risk": {
+    "initial": "NONE",
+    "states": ["NONE", "INFO", "VIGILANCE", "URGENT", "RESOLVING"],
+    "priority": ["URGENT", "VIGILANCE", "INFO"],
+    "demo_rules": [
+      {"if": "cyclist_ground_truth=true AND cyclist_perceived=false", "then": "NONE", "reason": "L'agent ne voit pas à travers l'obstacle"},
+      {"if": "cyclist_perceived=true AND turn_right=false", "then": "INFO", "reason": "Présence pertinente, conflit non établi"},
+      {"if": "cyclist_perceived=true AND turn_right=true AND cyclist_in_crossing=true", "then": "VIGILANCE", "reason": "Les trajectoires peuvent se croiser"},
+      {"if": "VIGILANCE AND driver_action=proceed AND cyclist_in_crossing=true", "then": "URGENT", "reason": "Simulation de risque immédiat, pause avant collision"},
+      {"if": "driver_action=wait AND cyclist_has_passed=true", "then": "NONE", "reason": "Conflit résolu ; extinction LED"}
+    ],
+    "disclaimer": "Règles de démonstration arbitraires, sans valeur d'algorithme de sécurité automobile"
+  },
+  "scenario_graph": {
+    "S1_FOG_LIGHTS": [
+      {"from":"READY","on":"agent.intent.locate_fog_lights","to":"WAITING_USER","effects":["agent.respond","control.highlight"]},
+      {"from":"WAITING_USER","on":"control.press","guard":"target=FOG_LIGHT_BUTTON","to":"RESOLVED","effects":["control.toggled","control.highlight.clear"]},
+      {"from":"WAITING_USER","on":"agent.repeat","to":"WAITING_USER","effects":["agent.respond"]},
+      {"from":"WAITING_USER","on":"agent.cancel","to":"READY","effects":["control.highlight.clear"]}
+    ],
+    "S2_INTERSECTION_CYCLIST": [
+      {"from":"READY","on":"scenario.start","to":"RUNNING","effects":["visibility.occluded"]},
+      {"from":"RUNNING","on":"perception.cyclist.detected","guard":"driver_intention=turn_right","to":"AWAITING_DRIVER","effects":["risk.updated:VIGILANCE","led.set:right"]},
+      {"from":"AWAITING_DRIVER","on":"driver.action.wait","to":"RESOLVED","effects":["cyclist.pass","risk.cleared","led.clear"]},
+      {"from":"AWAITING_DRIVER","on":"driver.action.proceed","to":"AWAITING_DRIVER","effects":["risk.updated:URGENT","simulation.pause_before_collision"]},
+      {"from":"AWAITING_DRIVER","on":"agent.explain","to":"AWAITING_DRIVER","effects":["agent.respond:reason"]},
+      {"from":"AWAITING_DRIVER","on":"scenario.reset","to":"READY","effects":["led.clear","cancel_timers"]}
+    ]
+  }
+}
