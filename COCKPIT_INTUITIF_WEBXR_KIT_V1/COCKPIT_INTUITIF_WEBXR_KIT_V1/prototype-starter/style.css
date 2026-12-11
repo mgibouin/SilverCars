@@ -1,0 +1,69 @@
+/* Panneau expérimentateur — esprit de la planche Figma : sobre, bleu profond. */
+:root {
+  color-scheme: dark;
+  --navy: #0D1944;
+  --blue: #4770F3;
+  --line: #6C88BD66;
+  --text: #F3F6FD;
+  --muted: #A9B9DF;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; font-family: system-ui, "Segoe UI", Roboto, Arial, sans-serif; background: #061333; color: var(--text); }
+a-scene { position: fixed; inset: 0; }
+
+.lab {
+  position: absolute; z-index: 10; left: 12px; top: 12px;
+  width: min(330px, calc(100vw - 24px)); max-height: calc(100vh - 24px); overflow: auto;
+  border: 1px solid var(--line); background: #0D1944EE; padding: 12px 14px; border-radius: 12px;
+  box-shadow: 0 12px 30px #001A3A66; font-size: 12px;
+}
+.lab[hidden] { display: none; }
+.lab header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.eyebrow { font-size: 10px; letter-spacing: 1.4px; color: #99B3FF; }
+h1 { font-size: 20px; margin: 4px 0 2px; }
+header p { font-size: 11px; color: var(--muted); margin: 0 0 6px; }
+section { border-top: 1px solid #6C88BD33; padding-top: 8px; margin-top: 8px; }
+h2 { font-size: 12px; letter-spacing: .3px; color: #CFD9FD; margin: 0 0 6px; }
+h2 small { font-weight: 400; color: var(--muted); }
+.row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+.row > * { flex: 1 1 auto; }
+button, select, input[type=text] {
+  font: inherit; font-size: 12px; border: 1px solid #667DB8; color: #FFF; border-radius: 7px;
+  padding: 6px 8px; background: #22408D; text-align: left; cursor: pointer;
+}
+input[type=text] { background: #07112B; cursor: text; min-width: 0; }
+button:hover, button:focus-visible, select:focus-visible, input:focus-visible { background: #4367C5; outline: 2px solid #B7CCFF; }
+input[type=text]:focus-visible { background: #0B1A45; }
+button:disabled { opacity: .45; cursor: not-allowed; }
+button.ghost { background: transparent; border-color: var(--line); flex: none; }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.chips button { padding: 4px 7px; font-size: 11px; background: #172E6B; }
+.field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 6px; }
+.field output { color: var(--muted); }
+.check { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+#voice-status { color: #EEAF44; }
+.readout { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; margin: 4px 0 0; }
+.readout dt { color: var(--muted); }
+.readout dd { margin: 0; font-family: ui-monospace, Consolas, monospace; font-size: 11px; }
+.summary { white-space: pre-line; background: #0A2A2A; border-left: 3px solid #35B9A6; padding: 6px 8px; margin-bottom: 6px; }
+.log { list-style: none; margin: 6px 0 0; padding: 0; font-family: ui-monospace, Consolas, monospace; font-size: 10.5px; max-height: 170px; overflow: auto; }
+.log li { white-space: pre; overflow: hidden; text-overflow: ellipsis; padding: 1px 0; }
+.log li.muted { color: #7F8DB0; }
+#status { margin-top: 10px; padding: 8px 9px; background: #07112B; border-left: 3px solid #7D9DFF; min-height: 36px; line-height: 1.35; }
+.keys { margin-top: 8px; color: var(--muted); }
+.keys ul { margin: 6px 0 0; padding-left: 16px; }
+kbd { font-family: ui-monospace, Consolas, monospace; background: #22408D; border-radius: 4px; padding: 0 4px; color: #FFF; }
+.reopen { position: absolute; z-index: 10; left: 12px; top: 12px; }
+@media (max-width: 600px) { .lab { max-height: 45vh; } }
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+.hint { color: var(--muted); font-size: 11px; margin: 2px 0 8px; }
+.field.inline { flex-direction: row; align-items: center; gap: 6px; margin: 0; }
+.field.inline select { width: auto; }
+h2 small#env-status { color: #9FD8CF; }
+
+/* Bande LED : grille zone × niveau d'alerte (panneau expérimentateur) */
+.led-grid { display: grid; gap: 4px; margin: 4px 0 6px; }
+.led-row { display: grid; grid-template-columns: 92px repeat(3, 1fr); gap: 4px; align-items: center; }
+.led-zone { font-size: 12px; color: var(--muted, #AAB6D3); }
+.led-row button { border-left: 6px solid var(--led); padding-left: 6px; }
+.led-row button.on { background: color-mix(in srgb, var(--led) 45%, #1B2A55); outline: 2px solid var(--led); }

@@ -1,0 +1,12 @@
+test-output/
+node_modules/
+# Vidéos 360° transcodées (lourdes, régénérables : npm run video)
+assets/environment/*.mp4
+.certs/
+
+# Sauvegarde locale de l’ancienne vidéo 360°
+assets/environment_ancienne_video/
+
+# Modèles exportés de plus de 100 Mo (limite GitHub) : régénérables avec npm run model:pebble / model:stellantis
+assets/models/cockpit-pebble-v30.glb
+assets/models/cockpit-stellantis.glb

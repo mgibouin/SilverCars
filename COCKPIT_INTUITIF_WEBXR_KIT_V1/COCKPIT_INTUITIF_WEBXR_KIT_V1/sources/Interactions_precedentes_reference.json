@@ -1,0 +1,336 @@
+{
+  "project": "Futures of Mobility — Cockpit intuitif",
+  "type": "functional_prototype_not_real_vehicle_or_adas",
+  "base": "A-Frame 1.8.0 + JavaScript + Blender glTF",
+  "figma": "https://www.figma.com/design/f8mBPPjeSeuOfjp7tFCdY6/AI-DESIGN-LAB--Marika?node-id=34-2",
+  "rules": {
+    "driver_decides": true,
+    "agent_controls_vehicle": false,
+    "voice_mandatory": false,
+    "user_can_cancel": true,
+    "profile_opt_in": true
+  },
+  "levels": [
+    {
+      "id": "info",
+      "color_example": "#45A4DD",
+      "pattern": "continuous_solid",
+      "intensity": 0.35,
+      "meaning": "information non urgente"
+    },
+    {
+      "id": "vigilance",
+      "color_example": "#F0B84D",
+      "pattern": "solid_with_brief_transition",
+      "intensity": 0.65,
+      "meaning": "manœuvre à surveiller"
+    },
+    {
+      "id": "urgent",
+      "color_example": "#E66E66",
+      "pattern": "solid_stronger",
+      "intensity": 0.9,
+      "meaning": "conflit immédiat simulé"
+    }
+  ],
+  "scene_states": [
+    "IDLE",
+    "ONBOARDING",
+    "READY",
+    "LOCATE_COMMAND",
+    "URBAN_APPROACH",
+    "RISK_VIGILANCE",
+    "RISK_URGENT",
+    "RESOLVED",
+    "REVIEW"
+  ],
+  "agent_states": [
+    "SILENT",
+    "LISTENING",
+    "INTERPRETING",
+    "RESPONDING",
+    "WAITING_USER",
+    "CANCELLED"
+  ],
+  "profile_modes": [
+    "discreet",
+    "standard",
+    "explanatory"
+  ],
+  "spatial_anchors": [
+    "cockpit_world",
+    "windshield_world",
+    "road_world",
+    "camera_local_controls_only"
+  ],
+  "interactions": [
+    {
+      "id": "A01",
+      "input_event": "driver.enter",
+      "object_id": "DRIVER_RIG",
+      "trigger": "Initialiser la caméra à la place conducteur, hauteur réglable, caméra orientable",
+      "output_event": "scene.ready",
+      "visible_or_audible_result": "Un mouvement de tête tourne la vue; aucun déplacement automatique"
+    },
+    {
+      "id": "A02",
+      "input_event": "control.hover",
+      "object_id": "PHYSICAL_CONTROLS",
+      "trigger": "Raycaster souris/manette sur commande sélectionnable",
+      "output_event": "control.focused",
+      "visible_or_audible_result": "Contour de focus, libellé discret; rien ne s’active au survol"
+    },
+    {
+      "id": "A03",
+      "input_event": "control.press",
+      "object_id": "FOG_LIGHT_BUTTON",
+      "trigger": "Clic ou validation manette sur commande physique",
+      "output_event": "control.toggled",
+      "visible_or_audible_result": "Bouton enfoncé, témoin allumé ou éteint, confirmation courte"
+    },
+    {
+      "id": "A04",
+      "input_event": "control.locate",
+      "object_id": "FOG_LIGHT_BUTTON",
+      "trigger": "Demande de localisation reconnue",
+      "output_event": "control.highlight",
+      "visible_or_audible_result": "Halo doux sur bouton cible; s’éteint à l’action ou après délai"
+    },
+    {
+      "id": "B01",
+      "input_event": "agent.activate",
+      "object_id": "AGENT_BUTTON",
+      "trigger": "Clic sur bouton assistant ou commande de test",
+      "output_event": "agent.listening",
+      "visible_or_audible_result": "Voyant d’écoute; autorisation micro seulement au besoin"
+    },
+    {
+      "id": "B02",
+      "input_event": "agent.intent",
+      "object_id": "ASSISTANT_INDICATOR",
+      "trigger": "Intention vocale ou bouton de simulation",
+      "output_event": "agent.intent.resolved",
+      "visible_or_audible_result": "Intention catégorisée: locate/explain/repeat/stop/route"
+    },
+    {
+      "id": "B03",
+      "input_event": "agent.respond",
+      "object_id": "ASSISTANT_INDICATOR",
+      "trigger": "Intention reconnue ou événement de route",
+      "output_event": "agent.speaking",
+      "visible_or_audible_result": "Réponse courte; texte facultatif, TTS si disponible"
+    },
+    {
+      "id": "B04",
+      "input_event": "agent.interrupt",
+      "object_id": "AGENT_BUTTON",
+      "trigger": "Utilisateur dit stop, répète ou pourquoi, ou clique",
+      "output_event": "agent.interrupted",
+      "visible_or_audible_result": "Arrêt de la réponse, nouvelle explication ou répétition"
+    },
+    {
+      "id": "C01",
+      "input_event": "led.locate",
+      "object_id": "LED_LEFT LED_CENTER LED_RIGHT",
+      "trigger": "Événement lié à une direction",
+      "output_event": "led.segment.active",
+      "visible_or_audible_result": "Seul le segment spatial concerné s’illumine"
+    },
+    {
+      "id": "C02",
+      "input_event": "led.level",
+      "object_id": "WINDSHIELD",
+      "trigger": "Événement de niveau information/vigilance/urgence",
+      "output_event": "led.level.changed",
+      "visible_or_audible_result": "Couleur, motif et luminosité adaptés; code expérimental"
+    },
+    {
+      "id": "C03",
+      "input_event": "led.escalate",
+      "object_id": "WINDSHIELD",
+      "trigger": "Niveau de risque augmente ou diminue",
+      "output_event": "led.transition",
+      "visible_or_audible_result": "Fondu progressif sans clignotement agressif"
+    },
+    {
+      "id": "C04",
+      "input_event": "led.clear",
+      "object_id": "WINDSHIELD",
+      "trigger": "Le risque disparaît ou le scénario finit",
+      "output_event": "led.cleared",
+      "visible_or_audible_result": "Extinction progressive et retour à l’état neutre"
+    },
+    {
+      "id": "D01",
+      "input_event": "urban.approach",
+      "object_id": "INTERSECTION",
+      "trigger": "Lancement scène carrefour",
+      "output_event": "environment.moving",
+      "visible_or_audible_result": "Décor animé, véhicule virtuel avance lentement puis s’arrête"
+    },
+    {
+      "id": "D02",
+      "input_event": "urban.cyclist",
+      "object_id": "CYCLIST",
+      "trigger": "Le cycliste devient visible ou rejoint la trajectoire",
+      "output_event": "risk.cyclist",
+      "visible_or_audible_result": "Cycliste animé depuis la droite et position mise à jour"
+    },
+    {
+      "id": "D03",
+      "input_event": "urban.occlusion",
+      "object_id": "PARKED_VEHICLE",
+      "trigger": "Activation de l’obstacle",
+      "output_event": "visibility.reduced",
+      "visible_or_audible_result": "Obstacle masque partiellement le cycliste, sans supprimer son animation"
+    },
+    {
+      "id": "D04",
+      "input_event": "driver.intention",
+      "object_id": "STEERING_WHEEL",
+      "trigger": "Sélection tourner/attendre/ralentir (pas contrôle réel)",
+      "output_event": "driver.action.selected",
+      "visible_or_audible_result": "Réévaluation simulée du conflit, jamais braquage automatique par IA"
+    },
+    {
+      "id": "E01",
+      "input_event": "hud.navigation",
+      "object_id": "HUD_NAVIGATION",
+      "trigger": "Prochain virage ou route alternative",
+      "output_event": "hud.updated",
+      "visible_or_audible_result": "Flèche + distance, ancrées au pare-brise, cachables"
+    },
+    {
+      "id": "E02",
+      "input_event": "audio.directional",
+      "object_id": "AUDIO_EMITTER_LEFT AUDIO_EMITTER_RIGHT",
+      "trigger": "Niveau d’alerte et préférence son actifs",
+      "output_event": "audio.played",
+      "visible_or_audible_result": "Signal bref spatialisé, limite de répétition"
+    },
+    {
+      "id": "E03",
+      "input_event": "haptic.pulse",
+      "object_id": "CONTROLLER_LEFT CONTROLLER_RIGHT",
+      "trigger": "Signal pertinent et manette compatible",
+      "output_event": "haptic.sent",
+      "visible_or_audible_result": "Vibration contrôleur optionnelle; simulation visuelle sinon"
+    },
+    {
+      "id": "F01",
+      "input_event": "profile.assistance",
+      "object_id": "PROFILE_PANEL",
+      "trigger": "Choix discret/standard/explicatif",
+      "output_event": "profile.mode.changed",
+      "visible_or_audible_result": "Quantité d’explications et moments de sollicitations ajustés"
+    },
+    {
+      "id": "F02",
+      "input_event": "profile.channels",
+      "object_id": "PROFILE_PANEL",
+      "trigger": "Bascule voix/son/HUD/haptique",
+      "output_event": "profile.channels.changed",
+      "visible_or_audible_result": "Canaux activés/désactivés sans masquer l’alerte visuelle essentielle"
+    },
+    {
+      "id": "F03",
+      "input_event": "profile.compare",
+      "object_id": "PROFILE_PANEL",
+      "trigger": "Passage du profil A au profil B",
+      "output_event": "profile.changed",
+      "visible_or_audible_result": "Scénario rejouable, différences de présentation uniquement"
+    },
+    {
+      "id": "G01",
+      "input_event": "agent.suggestion",
+      "object_id": "AGENT_BUTTON",
+      "trigger": "L’agent propose un détour ou une aide",
+      "output_event": "suggestion.resolved",
+      "visible_or_audible_result": "Accepter, ignorer ou contester; aucune manœuvre sans usager"
+    },
+    {
+      "id": "G02",
+      "input_event": "route.preference",
+      "object_id": "HUD_NAVIGATION",
+      "trigger": "Choix d’un itinéraire calme ou familier",
+      "output_event": "route.option.selected",
+      "visible_or_audible_result": "Proposition affichée avec conséquences; changement seulement après confirmation"
+    },
+    {
+      "id": "H01",
+      "input_event": "driver.gaze",
+      "object_id": "DRIVER_RIG",
+      "trigger": "Position de tête 3D si utilisateur y consent",
+      "output_event": "attention.proxy.changed",
+      "visible_or_audible_result": "Prototype de regard estimé; ne pas prétendre diagnostiquer l’attention"
+    },
+    {
+      "id": "H02",
+      "input_event": "scenario.reset",
+      "object_id": "SCENARIO_CONTROLLER",
+      "trigger": "Bouton rejouer ou réinitialiser",
+      "output_event": "scenario.reset",
+      "visible_or_audible_result": "Véhicule, cycliste, LED et interface reviennent aux états initiaux"
+    },
+    {
+      "id": "H03",
+      "input_event": "test.capture",
+      "object_id": "TEST_LOGGER",
+      "trigger": "Chaque événement significatif",
+      "output_event": "test.event",
+      "visible_or_audible_result": "Horodatage relatif, scène, profil, entrée, sortie, temps de réponse"
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "S1_command",
+      "persona": "Michel 72 ans",
+      "steps": [
+        "scene.ready",
+        "agent.activate",
+        "agent.intent locate_fog_lights",
+        "control.highlight",
+        "control.press",
+        "led.clear",
+        "scenario.review"
+      ],
+      "win": "L’utilisateur trouve et active lui-même la commande"
+    },
+    {
+      "id": "S2_intersection",
+      "persona": "Françoise 62 ans",
+      "steps": [
+        "urban.approach",
+        "urban.occlusion",
+        "urban.cyclist",
+        "driver.intention turn_right",
+        "led.locate right",
+        "led.level vigilance",
+        "driver.intention wait",
+        "led.clear",
+        "scenario.review"
+      ],
+      "win": "L’utilisateur localise le conflit et reste décisionnaire"
+    },
+    {
+      "id": "S3_preferences",
+      "persona": "Comparaison de profils sans inférence d’âge",
+      "steps": [
+        "profile.assistance discreet",
+        "S2_intersection",
+        "scenario.reset",
+        "profile.assistance explanatory",
+        "S2_intersection"
+      ],
+      "win": "Mesurer les effets de deux modes sans modifier le risque simulé"
+    }
+  ],
+  "critical_constraints": [
+    "Les codes couleur et les temps de transition sont à valider UX.",
+    "Les animations ne doivent pas prétendre à une détection réelle des capteurs.",
+    "Le HUD et les signaux ne doivent pas masquer la route.",
+    "Le suivi de tête n’est qu’un indicateur expérimental, pas une mesure de capacité cognitive.",
+    "Prévoir clavier/souris en secours de la voix et des contrôleurs XR.",
+    "Éviter de créer un système de conduite automatisée ou de reprise du contrôle non validé."
+  ]
+}

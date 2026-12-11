@@ -1,0 +1,81 @@
+{
+  "schema_version": "1.0",
+  "version": "2026-12-08-v1",
+  "world": {
+    "units": "metres",
+    "forwardAxis": "-Z",
+    "upAxis": "+Y",
+    "rightAxis": "+X",
+    "defaultCameraHeightM": 1.55,
+    "staticCockpitByDefault": true
+  },
+  "agent": {
+    "allowPhysicalDrivingActions": false,
+    "voiceDefault": false,
+    "recognitionDefault": false,
+    "hapticDefault": false,
+    "onePrimaryAlert": true
+  },
+  "led": {
+    "segments": [
+      "left",
+      "center",
+      "right"
+    ],
+    "levels": {
+      "INFO": {
+        "color": "#35B9A6",
+        "pattern": "thin_steady"
+      },
+      "VIGILANCE": {
+        "color": "#EEAF44",
+        "pattern": "medium_breathe"
+      },
+      "URGENT": {
+        "color": "#DF6359",
+        "pattern": "wide_steady_plus_short_cue"
+      }
+    },
+    "colorsStatus": "experimental_unvalidated",
+    "fadeMs": 300,
+    "fadeMsStatus": "experimental_unvalidated",
+    "neverFlashAggressively": true
+  },
+  "displayModes": {
+    "discreet": {
+      "voiceProactive": false,
+      "explanationDefault": "on_request",
+      "visualAlert": true
+    },
+    "standard": {
+      "voiceProactive": false,
+      "explanationDefault": "brief",
+      "visualAlert": true
+    },
+    "explanatory": {
+      "voiceProactive": true,
+      "explanationDefault": "brief_contextual",
+      "visualAlert": true
+    }
+  },
+  "input": {
+    "desktopFallback": true,
+    "controllerRaycast": true,
+    "voiceOptional": true
+  },
+  "events": {
+    "deterministicReplay": true,
+    "noPersonalDataByDefault": true
+  },
+  "scenarioDefaults": {
+    "S1_FOG_LIGHTS": {
+      "target": "FOG_LIGHT_BUTTON"
+    },
+    "S2_INTERSECTION_CYCLIST": {
+      "direction": "right",
+      "driverIntention": "turn_right",
+      "initialOccluded": true,
+      "detectionIsSimulated": true
+    }
+  }
+}

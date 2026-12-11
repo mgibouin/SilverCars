@@ -1,0 +1,385 @@
+{
+  "schema_version": "1.0",
+  "scenarios": [
+    {
+      "id": "S0_ONBOARDING",
+      "title": "Prise en main sans perte de contrôle",
+      "persona": "Marc, 55 ans",
+      "priority": "P1",
+      "validated_origin": "prototype_extension",
+      "estimated_duration_sec": 40,
+      "initial_state": "READY",
+      "branches": [
+        "reject_voice",
+        "skip_tutorial"
+      ],
+      "steps": [
+        {
+          "step_id": "S0.1",
+          "event": "researcher.start",
+          "user_context": "Début de visite à l’arrêt",
+          "expected_interface": "Cockpit sans alerte",
+          "stage": "READY"
+        },
+        {
+          "step_id": "S0.2",
+          "event": "profile.assistance",
+          "user_context": "Choisir standard / discret",
+          "expected_interface": "Préférence indiquée",
+          "stage": "READY"
+        },
+        {
+          "step_id": "S0.3",
+          "event": "control.locate",
+          "user_context": "Tester un halo bref sur une commande",
+          "expected_interface": "Halo éteint après temporisation",
+          "stage": "READY"
+        },
+        {
+          "step_id": "S0.4",
+          "event": "user.continue",
+          "user_context": "Replier le guide",
+          "expected_interface": "Champ visuel dégagé",
+          "stage": "RESOLVED"
+        }
+      ],
+      "limits": "Moteur scénarisé, données fictives, aucune fonction automobile autonome ni mesure clinique."
+    },
+    {
+      "id": "S1_FOG_LIGHTS",
+      "title": "Retrouver les antibrouillards",
+      "persona": "Michel, 72 ans",
+      "priority": "P0",
+      "validated_origin": "figma_final",
+      "estimated_duration_sec": 75,
+      "initial_state": "READY",
+      "branches": [
+        "press_success",
+        "repeat",
+        "why",
+        "cancel",
+        "unknown_command"
+      ],
+      "steps": [
+        {
+          "step_id": "S1.1",
+          "event": "scenario.start",
+          "user_context": "Arrêt, recherche de commande",
+          "expected_interface": "Aucun guidage intrusif",
+          "stage": "RUNNING"
+        },
+        {
+          "step_id": "S1.2",
+          "event": "agent.activate",
+          "user_context": "Bouton assistant, texte ou voix simulée",
+          "expected_interface": "Indicateur écoute",
+          "stage": "LISTENING"
+        },
+        {
+          "step_id": "S1.3",
+          "event": "agent.intent.locate_fog_lights",
+          "user_context": "Demande où sont les antibrouillards",
+          "expected_interface": "Intention résolue sans activation",
+          "stage": "INTERPRETING"
+        },
+        {
+          "step_id": "S1.4",
+          "event": "agent.respond",
+          "user_context": "L’agent annonce gauche volant",
+          "expected_interface": "Sous-titre et voix optionnelle",
+          "stage": "RESPONDING"
+        },
+        {
+          "step_id": "S1.5",
+          "event": "control.highlight",
+          "user_context": "Repérer bouton à gauche volant",
+          "expected_interface": "Halo autour du bouton exact",
+          "stage": "WAITING_USER"
+        },
+        {
+          "step_id": "S1.6",
+          "event": "control.press",
+          "user_context": "Conducteur active la commande",
+          "expected_interface": "Voyant change; halo s’éteint",
+          "stage": "RESOLVED"
+        },
+        {
+          "step_id": "S1.7",
+          "event": "scenario.complete",
+          "user_context": "Bilan, reset disponible",
+          "expected_interface": "Journal et fin du scénario",
+          "stage": "REVIEW"
+        }
+      ],
+      "limits": "Moteur scénarisé, données fictives, aucune fonction automobile autonome ni mesure clinique."
+    },
+    {
+      "id": "S2_INTERSECTION_CYCLIST",
+      "title": "Carrefour à visibilité réduite et cycliste à droite",
+      "persona": "Françoise, 62 ans",
+      "priority": "P0",
+      "validated_origin": "figma_final",
+      "estimated_duration_sec": 95,
+      "initial_state": "READY",
+      "branches": [
+        "wait_safe",
+        "proceed_early",
+        "ask_why",
+        "cancel_scenario",
+        "detection_failure"
+      ],
+      "steps": [
+        {
+          "step_id": "S2.1",
+          "event": "scenario.start",
+          "user_context": "Approche d’un carrefour avec intention de tourner à droite",
+          "expected_interface": "Route visible; LED éteintes",
+          "stage": "RUNNING"
+        },
+        {
+          "step_id": "S2.2",
+          "event": "visibility.occluded",
+          "user_context": "Véhicule stationné masque partiellement le vélo",
+          "expected_interface": "Aucune prétention de voir à travers",
+          "stage": "RUNNING"
+        },
+        {
+          "step_id": "S2.3",
+          "event": "simulation.cyclist.enter",
+          "user_context": "Vélo entre dans la zone détectable",
+          "expected_interface": "Perception encore différée jusqu’au seuil de scénario",
+          "stage": "RUNNING"
+        },
+        {
+          "step_id": "S2.4",
+          "event": "perception.cyclist.detected",
+          "user_context": "Le vélo devient détecté par le capteur simulé",
+          "expected_interface": "L’agent connaît maintenant la direction du vélo",
+          "stage": "RUNNING"
+        },
+        {
+          "step_id": "S2.5",
+          "event": "driver.intention.turnRight",
+          "user_context": "Conflit pertinent pour la manœuvre",
+          "expected_interface": "LED droite VIGILANCE + motif distinct",
+          "stage": "AWAITING_DRIVER"
+        },
+        {
+          "step_id": "S2.6A",
+          "event": "driver.action.wait",
+          "user_context": "Conductrice attend",
+          "expected_interface": "Vélo traverse; alerte décroît puis s’éteint",
+          "stage": "RESOLVED"
+        },
+        {
+          "step_id": "S2.6B",
+          "event": "driver.action.proceed",
+          "user_context": "Conductrice choisit avancer trop tôt",
+          "expected_interface": "LED URGENT; scène stoppe avant collision",
+          "stage": "AWAITING_DRIVER"
+        },
+        {
+          "step_id": "S2.7",
+          "event": "agent.explain",
+          "user_context": "Demande facultative pourquoi",
+          "expected_interface": "Raison liée à la trajectoire, pas au vélo seul",
+          "stage": "AWAITING_DRIVER"
+        },
+        {
+          "step_id": "S2.8",
+          "event": "scenario.complete",
+          "user_context": "Fin sécurisée de simulation",
+          "expected_interface": "LED éteintes; journal",
+          "stage": "REVIEW"
+        }
+      ],
+      "limits": "Moteur scénarisé, données fictives, aucune fonction automobile autonome ni mesure clinique."
+    },
+    {
+      "id": "S3_CALM_ROUTE",
+      "title": "Trajet habituel ou plus rapide",
+      "persona": "Françoise, 62 ans",
+      "priority": "P1",
+      "validated_origin": "jury_extension",
+      "estimated_duration_sec": 55,
+      "initial_state": "READY",
+      "branches": [
+        "keep_familiar",
+        "view_alternative",
+        "ask_why"
+      ],
+      "steps": [
+        {
+          "step_id": "S3.1",
+          "event": "scenario.start",
+          "user_context": "Route habituelle 18 min, alternative 15 min fictives",
+          "expected_interface": "Comparaison sur écran à l’arrêt",
+          "stage": "RUNNING"
+        },
+        {
+          "step_id": "S3.2",
+          "event": "agent.suggestion",
+          "user_context": "Propose alternative sans imposer",
+          "expected_interface": "Deux choix + pourquoi",
+          "stage": "AWAITING_DRIVER"
+        },
+        {
+          "step_id": "S3.3",
+          "event": "suggestion.resolved",
+          "user_context": "Choix de la conductrice",
+          "expected_interface": "Itinéraire virtuel sélectionné",
+          "stage": "RESOLVED"
+        },
+        {
+          "step_id": "S3.4",
+          "event": "scenario.complete",
+          "user_context": "Préférence éventuellement rappelée",
+          "expected_interface": "Journal et feedback",
+          "stage": "REVIEW"
+        }
+      ],
+      "limits": "Moteur scénarisé, données fictives, aucune fonction automobile autonome ni mesure clinique."
+    },
+    {
+      "id": "S4_ASSISTANCE_AB",
+      "title": "Même risque, présentation différente",
+      "persona": "Tous profils, sans inférence d’âge",
+      "priority": "P1",
+      "validated_origin": "methodological_extension",
+      "estimated_duration_sec": 150,
+      "initial_state": "READY",
+      "branches": [
+        "discreet_first",
+        "explanatory_first"
+      ],
+      "steps": [
+        {
+          "step_id": "S4.1",
+          "event": "profile.assistance",
+          "user_context": "Choisir discret",
+          "expected_interface": "Paramètres visibles à l’arrêt",
+          "stage": "READY"
+        },
+        {
+          "step_id": "S4.2",
+          "event": "scenario.playback",
+          "user_context": "Jouer S2 avec trajectoire constante",
+          "expected_interface": "Mesurer compréhension",
+          "stage": "RUNNING"
+        },
+        {
+          "step_id": "S4.3",
+          "event": "scenario.reset",
+          "user_context": "Reset mêmes positions et risque",
+          "expected_interface": "Scène reproductible",
+          "stage": "READY"
+        },
+        {
+          "step_id": "S4.4",
+          "event": "profile.assistance",
+          "user_context": "Choisir explicatif",
+          "expected_interface": "Modifier seulement présentation",
+          "stage": "READY"
+        },
+        {
+          "step_id": "S4.5",
+          "event": "scenario.playback",
+          "user_context": "Rejouer S2 identique",
+          "expected_interface": "Mesurer différence UX",
+          "stage": "REVIEW"
+        }
+      ],
+      "limits": "Moteur scénarisé, données fictives, aucune fonction automobile autonome ni mesure clinique."
+    },
+    {
+      "id": "S5_EDGE_CASES",
+      "title": "Incompréhension et événements simultanés",
+      "persona": "Persona non imposé",
+      "priority": "P2",
+      "validated_origin": "technical_extension",
+      "estimated_duration_sec": 65,
+      "initial_state": "READY",
+      "branches": [
+        "unknown_intent",
+        "alerts_concurrent",
+        "voice_unavailable"
+      ],
+      "steps": [
+        {
+          "step_id": "S5.1",
+          "event": "scenario.start",
+          "user_context": "Lancer le cas limite sélectionné",
+          "expected_interface": "Situation claire pour expérimentateur",
+          "stage": "RUNNING"
+        },
+        {
+          "step_id": "S5.2",
+          "event": "agent.clarify",
+          "user_context": "Demande hors catalogue",
+          "expected_interface": "Pas de mauvais bouton allumé",
+          "stage": "AWAITING_DRIVER"
+        },
+        {
+          "step_id": "S5.3",
+          "event": "alert.prioritize",
+          "user_context": "Deux risques simulés",
+          "expected_interface": "Une alerte principale prioritaire",
+          "stage": "AWAITING_DRIVER"
+        },
+        {
+          "step_id": "S5.4",
+          "event": "scenario.reset",
+          "user_context": "Terminer ou réessayer",
+          "expected_interface": "État neutre restauré",
+          "stage": "REVIEW"
+        }
+      ],
+      "limits": "Moteur scénarisé, données fictives, aucune fonction automobile autonome ni mesure clinique."
+    },
+    {
+      "id": "S6_EXPLICIT_ADAPTATION",
+      "title": "Préférences qui évoluent entre deux trajets",
+      "persona": "Michel, 72 ans",
+      "priority": "P2",
+      "validated_origin": "prospective_extension",
+      "estimated_duration_sec": 60,
+      "initial_state": "READY",
+      "branches": [
+        "accept_preference",
+        "refuse_preference",
+        "erase_preference"
+      ],
+      "steps": [
+        {
+          "step_id": "S6.1",
+          "event": "profile.readability",
+          "user_context": "Choisir taille de texte",
+          "expected_interface": "Taille effectivement modifiée",
+          "stage": "READY"
+        },
+        {
+          "step_id": "S6.2",
+          "event": "profile.remember",
+          "user_context": "Demander si mémoriser",
+          "expected_interface": "Accord explicite seulement",
+          "stage": "RUNNING"
+        },
+        {
+          "step_id": "S6.3",
+          "event": "scenario.replay",
+          "user_context": "Simuler un trajet ultérieur",
+          "expected_interface": "Proposition de réutiliser, pas imposition",
+          "stage": "AWAITING_DRIVER"
+        },
+        {
+          "step_id": "S6.4",
+          "event": "suggestion.resolved",
+          "user_context": "Conserver/retirer la préférence",
+          "expected_interface": "Choix réversible",
+          "stage": "REVIEW"
+        }
+      ],
+      "limits": "Moteur scénarisé, données fictives, aucune fonction automobile autonome ni mesure clinique."
+    }
+  ]
+}

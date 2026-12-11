@@ -1,0 +1,23 @@
+{
+  "name": "cockpit-intuitif-webxr-starter",
+  "private": true,
+  "version": "0.3.0",
+  "type": "module",
+  "description": "Prototype WebXR de recherche UX (S1 antibrouillards) — habitacle 3D réaliste + environnement vidéo 360°, sans IA ni capteurs réels",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "serve": "node tools/serve.mjs",
+    "serve:lan": "node tools/serve.mjs --lan",
+    "test": "node tests/check-source.mjs && node --test tests/s1.test.mjs tests/intents.test.mjs tests/contract.test.mjs tests/environment.test.mjs tests/vics.test.mjs tests/vik.test.mjs tests/hands.test.mjs tests/screen.test.mjs tests/drive.test.mjs tests/led.test.mjs",
+    "smoke": "node tools/smoke.mjs",
+    "video": "node tools/prepare-video.mjs",
+    "model": "node tools/build-model.mjs",
+    "model:stellantis": "node tools/build-model.mjs --stellantis",
+    "model:pebble": "node tools/build-model.mjs --pebble",
+    "inventory": "node tools/build-inventory.mjs",
+    "fake-vik": "node tools/fake-vik.mjs"
+  },
+  "dependencies": {}
+}
