@@ -94,6 +94,16 @@
         <label class="field inline">Qualité <select id="env-quality"><option value="4k">4K (casque)</option><option value="2k">2K (léger)</option></select></label>
       </div>
       <p class="hint">S1 se joue véhicule à l’arrêt : image fixe. La pause du scénario met aussi la vidéo en pause.</p>
+      <h3>Calage de la prise de vue <small>(réglage en direct, mémorisé sur cet appareil)</small></h3>
+      <div class="row">
+        <label class="field inline">Hauteur de la caméra 360 <input type="range" id="env-cam-h" min="0.8" max="2.2" step="0.01"/> <output id="env-cam-h-v"></output> m</label>
+        <label class="field inline">Caméra à droite du conducteur <input type="range" id="env-cam-right" min="-2" max="3" step="0.05"/> <output id="env-cam-right-v"></output> m</label>
+      </div>
+      <div class="row">
+        <label class="field inline">Caméra devant le conducteur <input type="range" id="env-cam-ahead" min="-2" max="2" step="0.05"/> <output id="env-cam-ahead-v"></output> m</label>
+        <label class="field inline">Cap <input type="range" id="env-yaw" min="-30" max="30" step="1"/> <output id="env-yaw-v"></output>°</label>
+        <button type="button" id="env-proj-reset">Valeurs par défaut</button>
+      </div>
       <h2>Bande LED <small>contrôle visuel (Vue 3), sans lien avec un risque</small></h2>
       <div class="row">
         <button type="button" data-lab="led" data-direction="left" data-level="INFO">Gauche · info</button>

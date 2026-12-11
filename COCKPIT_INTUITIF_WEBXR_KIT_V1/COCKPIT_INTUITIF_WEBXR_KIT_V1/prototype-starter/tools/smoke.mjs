@@ -275,6 +275,20 @@ try {
   await look(-70, -10, '01c-vue-droite.png');
   await look(150, -5, '01d-vue-arriere.png');
   await look(0, -18, '01e-vue-tableau-de-bord.png');
+  await look(15, -70, '01j-vue-vers-le-bas-assise.png');
+
+  // ---------- retours VR du 11/12 : sol de la vidéo, position de la caméra 360, siège ----------
+  const geo = await evaluate(`(() => { const T = AFRAME.THREE, m = document.getElementById('COCKPIT_MODEL').object3D;
+    const sph = document.getElementById('ENV_STILL_SPHERE'), mesh = sph.getObject3D('mesh'); mesh.geometry.computeBoundingBox();
+    const seat = document.getElementById('DRIVER_RIG').dataset.seat.split(' ').map(Number);
+    const eyeZ = seat[1];
+    const head = new T.Box3().setFromObject(m.getObjectByName('Siege_Conducteur_Passepoil_4'));
+    return { y: sph.object3D.position.y, dx: sph.object3D.position.x - seat[0], floor: mesh.geometry.boundingBox.min.y, colors: !!mesh.geometry.attributes.color,
+      headGap: head.min.z - eyeZ }; })()`);
+  check('Vidéo 360 : sol plat à la hauteur de la caméra (1,35 m), caméra 0,7 m à droite du conducteur, arrière assombri',
+    Math.abs(geo.y - 1.35) < 0.01 && Math.abs(geo.floor + 1.35) < 0.01 && Math.abs(geo.dx - 0.7) < 0.01 && geo.colors,
+    `centre à ${geo.y.toFixed(2)} m, sol à ${(geo.y + geo.floor).toFixed(2)} m, décalage ${geo.dx.toFixed(2)} m`);
+  check('Siège conducteur reculé : avant de l’appui-tête au moins 15 cm derrière les yeux', geo.headGap >= 0.15, `${(geo.headGap * 100).toFixed(0)} cm`);
 
   // ---------- démarrage du véhicule : Start & Stop, puis levier de vitesse → 5 s immobile → la vidéo roule ----------
   const powerState = () => evaluate(`(() => { const M = window.__cockpitModel, m = document.getElementById('COCKPIT_MODEL').object3D;

@@ -1,24 +1,50 @@
 /* global AFRAME */
 // Rendu de l'environnement 360° autour de l'habitacle.
-// - deux sphères centrées sur la tête du conducteur : image fixe (S1, à l'arrêt) et vidéo (trajet) ;
-//   une seule est visible à la fois ; la sphère suit la POSITION de la tête (jamais sa rotation) :
-//   pas de parallaxe parasite, l'extérieur reste à l'infini comme dans la réalité ;
+// - deux sphères : image fixe (S1, à l'arrêt) et vidéo (trajet) ; une seule est visible à la fois ;
+//   « sol plat » : le bas de l'image est posé sur un plan à la hauteur de la caméra 360 (relief juste en casque),
+//   centre de projection fixé à la voiture, là où était la caméra par rapport aux yeux du conducteur
+//   (réglages : plan.projection, panneau expérimentateur, adresse) ; secteur arrière assombri (personne qui filme) ;
 // - exécute environment.command et confirme par environment.state (lecture réelle, bloquée, indisponible) ;
 // - carte d'environnement (reflets et lumière du cockpit) tirée de la même prise de vue ;
 // - si l'image et la vidéo manquent : décor synthétique (volumes) conservé — rien n'est masqué en silence.
 
 const THREE = AFRAME.THREE;
 
-/** Copie la position (pas la rotation) d'une cible : la sphère reste centrée sur l'œil, en bureau comme en VR. */
-AFRAME.registerComponent('ci-follow-position', {
-  schema: { target: { type: 'selector' } },
-  tick() {
-    const t = this.data.target;
-    if (t) this.el.object3D.position.copy(t.object3D.position);
-  },
+/** Place la sphère à chaque image (fonction fournie par attachEnvironmentView : suit la place des yeux du modèle). */
+AFRAME.registerComponent('ci-env-anchor', {
+  tick() { this.el.ciPlace?.(); },
 });
 
 const params = new URLSearchParams(location.search);
+const STORE = 'ci.env.projection';
+
+/** Sphère dont la partie sous l'horizon est aplatie en sol à `height` sous le centre (cf. three GroundedSkybox),
+ *  et couleur de sommet = assombrissement du secteur arrière. Avant de l'image = +X local (avant rotation). */
+export function groundedSphereGeometry({ radiusM: R, cameraHeightM: h, rearTint: t }, segW = 160, segH = 96) {
+  const g = new THREE.SphereGeometry(R, segW, segH);
+  const pos = g.attributes.position;
+  const colors = new Float32Array(pos.count * 3);
+  const v = new THREE.Vector3();
+  const y1 = -1.5 * h;
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i);
+    let k = 1;
+    if (t) {
+      const az = Math.abs(THREE.MathUtils.radToDeg(Math.atan2(v.z, v.x)));
+      const s = THREE.MathUtils.clamp((az - t.fromDeg) / (t.toDeg - t.fromDeg), 0, 1);
+      k = 1 + (t.level - 1) * s * s * (3 - 2 * s);
+    }
+    colors[i * 3] = colors[i * 3 + 1] = colors[i * 3 + 2] = k;
+    if (v.y < 0) {
+      const f = v.y < y1 ? -h / v.y : 1 - (v.y * v.y) / (3 * y1 * y1);
+      v.multiplyScalar(f);
+      pos.setXYZ(i, v.x, v.y, v.z);
+    }
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  g.computeBoundingSphere();
+  return g;
+}
 
 export function attachEnvironmentView({ core, scene, plan }) {
   const { bus } = core;
@@ -28,24 +54,66 @@ export function attachEnvironmentView({ core, scene, plan }) {
   let quality = ['2k', '4k'].includes(params.get('video')) ? params.get('video') : plan.defaultQuality;
   if (quality !== plan.defaultQuality) core.environment.setQuality(quality, 'system');
 
+  // ---------- projection (sol plat, position de la caméra 360) ----------
+  const num = (k) => (params.has(k) && Number.isFinite(Number(params.get(k))) ? Number(params.get(k)) : undefined);
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(STORE) ?? '{}'); } catch { saved = {}; }
+  const base = { ...plan.projection, yawOffsetDeg: plan.yawOffsetDeg };
+  const fromUrl = Object.fromEntries(Object.entries({ cameraHeightM: num('camH'), cameraRightM: num('camRight'), cameraAheadM: num('camAhead'), yawOffsetDeg: num('yaw') }).filter(([, x]) => x !== undefined));
+  const proj = { ...base, ...saved, ...fromUrl };
+  const spheres = [];
+  const cockpit = document.getElementById('COCKPIT_ROOT');
+
+  /** Centre de projection : place des yeux du modèle (DRIVER_RIG.dataset.seat) + position de la caméra 360. */
+  function place(el) {
+    const seat = rig.dataset.seat ? rig.dataset.seat.split(' ').map(Number) : [rig.object3D.position.x, rig.object3D.position.z];
+    el.object3D.position.set(seat[0] + proj.cameraRightM, proj.cameraHeightM, seat[1] - proj.cameraAheadM);
+  }
+  function shape(el) {
+    const mesh = el.getObject3D('mesh');
+    if (!mesh) return;
+    mesh.geometry.dispose();
+    mesh.geometry = groundedSphereGeometry(proj);
+    // Convention A-Frame (a-sky) : centre de l'image vers -X ; −90° le ramène devant le conducteur (-Z).
+    el.object3D.rotation.set(0, THREE.MathUtils.degToRad(-90 + proj.yawOffsetDeg), 0);
+    mesh.material.vertexColors = true;
+    mesh.material.needsUpdate = true;
+  }
+
   const sphere = (id) => {
     const el = document.createElement('a-entity');
     el.id = id;
-    el.setAttribute('geometry', { primitive: 'sphere', radius: plan.sphereRadiusM, segmentsWidth: 64, segmentsHeight: 32 });
+    el.setAttribute('geometry', { primitive: 'sphere', radius: proj.radiusM, segmentsWidth: 16, segmentsHeight: 8 });
     el.setAttribute('material', { shader: 'flat', side: 'back', color: '#FFF' });
     el.setAttribute('scale', '-1 1 1');
-    // Convention A-Frame (a-sky) : centre de l'image vers -X ; −90° le ramène devant le conducteur (-Z).
-    el.setAttribute('rotation', `0 ${-90 + plan.yawOffsetDeg} 0`);
-    el.setAttribute('ci-follow-position', { target: '#CAMERA_DRIVER' });
+    el.ciPlace = () => place(el);
+    el.setAttribute('ci-env-anchor', '');
     el.object3D.visible = false;
     el.object3D.renderOrder = -10;
+    el.addEventListener('loaded', () => shape(el));
     el.addEventListener('materialtextureloaded', () => {
       const mesh = el.getObject3D('mesh');
-      if (mesh) { mesh.material.toneMapped = false; mesh.material.needsUpdate = true; }
+      if (mesh) { mesh.material.toneMapped = false; mesh.material.vertexColors = true; mesh.material.needsUpdate = true; }
     });
-    rig.appendChild(el);
+    // Fixée à la voiture (et non à la tête) : en VR, le relief du sol reste juste quand on bouge la tête.
+    cockpit.appendChild(el);
+    spheres.push(el);
     return el;
   };
+
+  /** Réglage en direct (panneau expérimentateur) ; mémorisé sur l'appareil. */
+  function setProjection(next, { persist = true } = {}) {
+    Object.assign(proj, next);
+    for (const el of spheres) shape(el);
+    if (persist) {
+      const { cameraHeightM, cameraRightM, cameraAheadM, yawOffsetDeg } = proj;
+      try { localStorage.setItem(STORE, JSON.stringify({ cameraHeightM, cameraRightM, cameraAheadM, yawOffsetDeg })); } catch { /* stockage indisponible */ }
+    }
+  }
+  function resetProjection() {
+    try { localStorage.removeItem(STORE); } catch { /* rien */ }
+    setProjection({ ...base }, { persist: false });
+  }
 
   // ---------- image fixe ----------
   const stillSphere = sphere('ENV_STILL_SPHERE');
@@ -210,5 +278,22 @@ export function attachEnvironmentView({ core, scene, plan }) {
   }
 
   refresh();
-  return { video, get showing() { return showing; } };
+  // ---------- panneau expérimentateur : calage de la prise de vue ----------
+  const fields = { 'env-cam-h': 'cameraHeightM', 'env-cam-right': 'cameraRightM', 'env-cam-ahead': 'cameraAheadM', 'env-yaw': 'yawOffsetDeg' };
+  const syncFields = () => {
+    for (const [id, key] of Object.entries(fields)) {
+      const input = document.getElementById(id);
+      if (!input) continue;
+      input.value = proj[key];
+      const out = document.getElementById(`${id}-v`);
+      if (out) out.textContent = Number(proj[key]).toFixed(key === 'yawOffsetDeg' ? 0 : 2);
+    }
+  };
+  for (const [id, key] of Object.entries(fields)) {
+    document.getElementById(id)?.addEventListener('input', (e) => { setProjection({ [key]: Number(e.target.value) }); syncFields(); });
+  }
+  document.getElementById('env-proj-reset')?.addEventListener('click', () => { resetProjection(); syncFields(); });
+  syncFields();
+
+  return { video, get showing() { return showing; }, setProjection, get projection() { return { ...proj }; } };
 }

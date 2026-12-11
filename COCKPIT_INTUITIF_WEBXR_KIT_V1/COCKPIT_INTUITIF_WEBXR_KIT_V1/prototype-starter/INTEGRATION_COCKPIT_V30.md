@@ -32,6 +32,33 @@ Le comportement de chaque commande est inchangé.
 
 Les couleurs des témoins sont celles du fichier (`default_emission_color`). Leur intensité allumée est 2,5, comme `TT_GEAR_D`, le seul témoin allumé dans le fichier. Le fond de studio `Studio_Cyclo` est masqué au chargement.
 
+## Retours du test en casque du 11/12/2026
+
+### 1. « On survole la route », « on roule sur le trottoir »
+
+- **Cause du survol.** La vidéo était plaquée sur une sphère de 50 m centrée sur la tête. Sur écran, la distance ne se perçoit pas. En casque, le relief stéréo met la route à 50 m sous les yeux : on a l'impression de voler.
+- **Correction** ([src/ui/environmentView.js](src/ui/environmentView.js)) :
+  - Le bas de l'image est posé sur un **sol plat**, à la hauteur de la caméra 360 (même principe que `GroundedSkybox` de three.js). Le haut reste sur une sphère de 40 m.
+  - Les sphères sont **fixées à la voiture** et non plus à la tête, avec leur centre là où était la caméra par rapport aux yeux du conducteur.
+- **Réglages** (`projection` dans [src/content/environment.js](src/content/environment.js)), estimés sur la vidéo (image à 20 s : bord gauche de la chaussée à 12,5° sous l'horizon, trottoir de droite à 40°) :
+  - caméra à **1,35 m** du sol ;
+  - caméra à **0,7 m à droite** du conducteur. Elle roulait à environ 1,6 m du trottoir, ce qui plaçait la carrosserie presque sur le trottoir.
+- **Calage en direct.** Ces valeurs sont des estimations. Le panneau expérimentateur (section Environnement 360°) a des curseurs : hauteur, décalage à droite, décalage vers l'avant, cap. Ils agissent en direct sur le casque et restent mémorisés sur l'appareil. On peut aussi les passer dans l'adresse : `?camH=1.35&camRight=0.7&camAhead=0&yaw=0`.
+- **Tenue de route instable.** Elle n'est pas corrigée ici. Le sol à la bonne distance devrait rendre la scène moins déstabilisante, mais les secousses viennent de la prise de vue (caméra tenue ou portée). Deux pistes :
+  - réexporter dans Insta360 Studio avec **FlowState** et **Horizon lock** activés, **Direction lock** désactivé ;
+  - vérifier la cadence en casque : un modèle lourd (960 appels de rendu) peut faire saccader l'image.
+
+### 2. Personne qui filme, derrière
+
+- **La personne est collée à la caméra**, dans toute la partie arrière de l'image 360. Elle ne peut pas être effacée de la vidéo sans retouche image par image.
+- **Dans le prototype**, le secteur arrière (à partir de 95° de l'avant, noir à 120°) est assombri à 5 % : les vitres arrière apparaissent très teintées, et la personne n'est plus visible (réglage `rearTint`).
+- **Pour la retirer vraiment**, il faut refilmer avec la caméra fixée à un véhicule (ventouse sur le toit, par exemple), l'opérateur hors champ ou caché sous la caméra.
+
+### 3. « On rentre dans le siège »
+
+- **Cause.** En v26, les sièges avant ont été avancés de 120 mm (assise, dossier, boucles de ceinture), mais `ANCHOR_DRIVER_HEAD` n'a pas été déplacé. L'avant de l'appui-tête se trouvait à 5 cm derrière les yeux, alors que l'arrière du crâne est à environ 10 cm.
+- **Correction** (`seatBack` du profil, [src/ui/cockpitModel.js](src/ui/cockpitModel.js)) : les deux sièges avant et leurs boucles reculent de 120 mm au chargement. L'appui-tête est maintenant à 18 cm derrière les yeux (vérifié par le test). Les yeux, le volant et les pédales ne bougent pas, et le fichier Blender n'est pas modifié.
+
 ## Démarrage du véhicule (demande de l'équipe, 11/12/2026)
 
 Le prototype commence voiture éteinte. C'est le conducteur qui le démarre ([src/drive.js](src/drive.js), événement `drive.state`).
@@ -125,7 +152,7 @@ Le test dans le navigateur mesure la position « antibrouillards avant » sur la
 
 ## Vérifications
 
-`npm test` : 103/103. `npm run smoke` : 91/91. Le test dans le navigateur vérifie :
+`npm test` : 103/103. `npm run smoke` : 93/93. Le test dans le navigateur vérifie :
 
 - le chargement du cockpit v30 par défaut ;
 - l'absence de surcouche sur l'écran ;
