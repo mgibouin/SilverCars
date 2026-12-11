@@ -10,7 +10,7 @@
   "scripts": {
     "serve": "node tools/serve.mjs",
     "serve:lan": "node tools/serve.mjs --lan",
-    "test": "node tests/check-source.mjs && node --test tests/s1.test.mjs tests/intents.test.mjs tests/contract.test.mjs tests/environment.test.mjs tests/vics.test.mjs tests/vik.test.mjs tests/hands.test.mjs tests/screen.test.mjs tests/drive.test.mjs",
+    "test": "node tests/check-source.mjs && node --test tests/s1.test.mjs tests/intents.test.mjs tests/contract.test.mjs tests/environment.test.mjs tests/vics.test.mjs tests/vik.test.mjs tests/hands.test.mjs tests/screen.test.mjs tests/drive.test.mjs tests/led.test.mjs",
     "smoke": "node tools/smoke.mjs",
     "video": "node tools/prepare-video.mjs",
     "model": "node tools/build-model.mjs",

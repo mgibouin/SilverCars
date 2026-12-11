@@ -49,7 +49,7 @@ async function boot() {
   const scene = document.querySelector('a-scene');
   if (!scene.hasLoaded) await new Promise((resolve) => scene.addEventListener('loaded', resolve, { once: true }));
 
-  const view = attachCockpitView({ core, scene, content: CONTENT, leds: createLedView({ config: data.config }) });
+  const view = attachCockpitView({ core, scene, content: CONTENT, leds: createLedView({ config: data.config, extraLevels: CONTENT.ledAlerts }) });
   const grading = attachGrading({ scene });
   attachHands({ scene });
   attachEnvironmentView({ core, scene, plan: CONTENT.environment });
@@ -128,7 +128,7 @@ ${inventoryContext(CONTENT.contractControls)}` : '',
     if (params.has('debug')) window.__cockpitModel = api;
     if (api) {
       const regions = Object.fromEntries(Object.entries(api.ledRegions).map(([dir, meshes]) => [dir, meshes.map(meshSegment)]));
-      view.useModel(api, createLedView({ config: data.config, regions }));
+      view.useModel(api, createLedView({ config: data.config, regions, extraLevels: CONTENT.ledAlerts }));
       // Écrans du cockpit v30 selon le démarrage du véhicule (Start & Stop, levier de vitesse).
       api.setPower?.(core.drive.state);
       core.bus.on('drive.state', (e) => api.setPower?.(e.payload.state));

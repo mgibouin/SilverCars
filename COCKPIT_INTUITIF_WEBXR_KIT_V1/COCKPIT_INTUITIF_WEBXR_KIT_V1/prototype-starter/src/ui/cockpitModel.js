@@ -141,7 +141,12 @@ export const MODEL_PROFILES = {
       opts: { ground: [219, 221, 224], dark: [44, 48, 54], step: 2.5, headerBottom: 592, zebra: [1070, 1125] },
     }],
     led: { names: Array.from({ length: 16 }, (_, i) => `LEDSTRIP_SEG_${String(i + 1).padStart(2, '0')}`),
-      regions: { left: [1, 5], center: [6, 11], right: [12, 16] } }, // éteinte dans le fichier (v25) ; pilotée par le prototype
+      regions: { left: [1, 5], center: [6, 11], right: [12, 16] }, // éteinte dans le fichier (v25) ; pilotée par le prototype
+      // Prolongements le long des vitres avant (v14) : zones « extrême gauche » et « extrême droite » (demande du 11/12).
+      sides: {
+        farLeft: Array.from({ length: 6 }, (_, i) => `LEDSTRIP_SIDE_L_${String(i + 1).padStart(2, '0')}`),
+        farRight: Array.from({ length: 6 }, (_, i) => `LEDSTRIP_SIDE_R_${String(i + 1).padStart(2, '0')}`),
+      } },
   },
   citadine: {
     url: 'assets/models/cockpit.glb',
@@ -657,6 +662,10 @@ void main() {`)
   } else {
     const third = Math.ceil(segs.length / 3);
     ledRegions = { left: segs.slice(0, third), center: segs.slice(third, 2 * third), right: segs.slice(2 * third) };
+  }
+  // Zones latérales (prolongements le long des vitres), en plus des trois zones du pare-brise.
+  for (const [zone, list] of Object.entries(profile.led.sides ?? {})) {
+    ledRegions[zone] = list.map(node).filter((m) => m?.isMesh).map((m) => { own(m); m.castShadow = false; return m; });
   }
 
   // Ombres : calculées UNE fois (cockpit statique).

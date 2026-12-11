@@ -104,12 +104,12 @@
         <label class="field inline">Cap <input type="range" id="env-yaw" min="-30" max="30" step="1"/> <output id="env-yaw-v"></output>°</label>
         <button type="button" id="env-proj-reset">Valeurs par défaut</button>
       </div>
-      <h2>Bande LED <small>contrôle visuel (Vue 3), sans lien avec un risque</small></h2>
+      <h2>Bande LED <small>allumage manuel par zone (réglages : src/content/led.fr.js)</small></h2>
+      <!-- Grille zone × niveau, générée par src/ui/labPanel.js depuis content.ledAlerts (Attention, Grave, Très grave). -->
+      <div id="led-alerts" class="led-grid"></div>
       <div class="row">
-        <button type="button" data-lab="led" data-direction="left" data-level="INFO">Gauche · info</button>
-        <button type="button" data-lab="led" data-direction="center" data-level="VIGILANCE">Centre · vigilance</button>
-        <button type="button" data-lab="led" data-direction="right" data-level="URGENT">Droite · urgence</button>
-        <button type="button" data-lab="led">Éteindre</button>
+        <button type="button" data-lab="led">Éteindre la bande LED</button>
+        <small id="led-status" class="hint">éteinte</small>
       </div>
       <p class="hint" id="model-status">Habitacle : chargement…</p>
     </section>

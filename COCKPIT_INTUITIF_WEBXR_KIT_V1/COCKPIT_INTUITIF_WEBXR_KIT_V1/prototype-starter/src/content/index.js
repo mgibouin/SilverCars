@@ -6,6 +6,7 @@ import { INVENTORY } from './inventory.data.js';
 import { INTENTS, ACTIVATION_VERBS, QUICK_PHRASES } from './intents.fr.js';
 import { TIMINGS } from './timings.js';
 import { ENVIRONMENT } from './environment.js';
+import { LED_ALERTS, LED_ZONES } from './led.fr.js';
 
 export const CONTENT = Object.freeze({
   texts: TEXTS,
@@ -18,4 +19,6 @@ export const CONTENT = Object.freeze({
   quickPhrases: QUICK_PHRASES,
   timings: TIMINGS,
   environment: ENVIRONMENT,
+  ledAlerts: LED_ALERTS,
+  ledZones: LED_ZONES,
 });

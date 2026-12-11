@@ -36,7 +36,7 @@ Studio VIK ouvert sur ce poste : le cockpit bascule **automatiquement** sur VIK 
 ## Tester
 
 ```bash
-npm test        # contrôle statique + 103 tests (S1, intentions, contrat JSON, environnement 360°, agent VIK, mains)
+npm test        # contrôle statique + 121 tests (S1, intentions, contrat JSON, environnement 360°, agent VIK, mains)
 npm run smoke   # vrai Chrome/Edge sans écran : modèle, 360°, S1 à la souris, vidéo, LED, VIK (faux studio) + OSC, repli ; captures dans test-output/
 ```
 

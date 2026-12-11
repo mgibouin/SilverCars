@@ -523,6 +523,37 @@ try {
     await look(0, -38, '08b-led-gros-plan.png');
     await evaluate(`document.getElementById('DRIVER_RIG').object3D.position.copy(window.__rigBack)`);
   }
+  // Grille du panneau : 3 zones × 3 niveaux d'alerte (Attention jaune, Grave orange, Très grave rouge).
+  const grid = await evaluate(`(() => { const m = document.getElementById('COCKPIT_MODEL')?.object3D; if (!m) return null;
+    const alerts = window.__cockpit.content.ledAlerts; const bad = []; let n = 0;
+    const seg = (p, a, b) => Array.from({ length: b - a + 1 }, (_, k) => p + String(a + k).padStart(2, '0'));
+    const zones = { farLeft: seg('LEDSTRIP_SIDE_L_', 1, 6), left: seg('LEDSTRIP_SEG_', 1, 5), center: seg('LEDSTRIP_SEG_', 6, 11), right: seg('LEDSTRIP_SEG_', 12, 16), farRight: seg('LEDSTRIP_SIDE_R_', 1, 6) };
+    const all = Object.values(zones).flat();
+    for (const btn of document.querySelectorAll('#led-alerts button')) {
+      btn.click(); n++;
+      const inZone = new Set(zones[btn.dataset.direction]); const want = new AFRAME.THREE.Color(alerts[btn.dataset.level].color).getHex();
+      for (const name of all) {
+        const mat = m.getObjectByName(name).material;
+        if (inZone.has(name) ? (mat.emissive.getHex() !== want || mat.emissiveIntensity <= 0) : mat.emissiveIntensity > 0) { bad.push(btn.title + ' ' + name); break; }
+      }
+    }
+    return { n, bad, status: document.getElementById('led-status').textContent }; })()`);
+  if (grid) {
+    check('Panneau : 15 boutons (5 zones, extrémités des vitres comprises, × Attention / Grave / Très grave), chacun allume sa zone dans sa couleur, rien ailleurs',
+      grid.n === 15 && !grid.bad.length, grid.bad.join(', ') || `${grid.n} boutons ; dernier : ${grid.status}`);
+    await evaluate(`(() => { const rig = document.getElementById('DRIVER_RIG').object3D; const cam = document.getElementById('CAMERA_DRIVER');
+      window.__rigBack = rig.position.clone(); rig.position.set(0.15, 1.12 - cam.object3D.position.y, -0.45); })()`);
+    await look(0, -38, '08c-led-droite-tres-grave.png');
+    await evaluate(`document.querySelector('#led-alerts button[data-direction="center"][data-level="GRAVE"]').click()`);
+    await look(0, -38, '08d-led-centre-grave.png');
+    await evaluate(`document.querySelector('#led-alerts button[data-direction="left"][data-level="ATTENTION"]').click()`);
+    await look(0, -38, '08e-led-gauche-attention.png');
+    await evaluate(`document.getElementById('DRIVER_RIG').object3D.position.copy(window.__rigBack)`);
+    await evaluate(`document.querySelector('#led-alerts button[data-direction="farLeft"][data-level="TRES_GRAVE"]').click()`);
+    await look(55, -12, '08f-led-extreme-gauche-tres-grave.png');
+    await evaluate(`document.querySelector('#led-alerts button[data-direction="farRight"][data-level="GRAVE"]').click()`);
+    await look(-60, -12, '08g-led-extreme-droite-grave.png');
+  }
   await evaluate(`document.querySelector('[data-lab="led"]:not([data-direction])').click()`);
 
   // ---------- VR (simulée, sans casque) : tête recalée, mains, étalonnage ----------

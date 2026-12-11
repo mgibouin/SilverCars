@@ -15,21 +15,29 @@ const INTENSITY = { INFO: 0.9, VIGILANCE: 1.1, URGENT: 1.3 };
 /** Adaptateur « segment » : primitive A-Frame (repli). */
 function primitiveSegment(el) {
   return {
-    on(color, level) { el.setAttribute('material', 'color', color); el.setAttribute('height', HEIGHT_BY_LEVEL[level] ?? OFF.height); },
+    on(color, level) { el.setAttribute('material', 'color', color); el.setAttribute('height', HEIGHT_BY_LEVEL[level] ?? HEIGHT_BY_LEVEL.URGENT); },
     off() { el.setAttribute('material', 'color', OFF.color); el.setAttribute('height', OFF.height); },
   };
 }
 
 /** Adaptateur « segment » : maillage du GLB (matériau PBR cloné par segment). */
 export function meshSegment(mesh) {
+  // Base du segment (blanche dans le cockpit v30) : noire pendant l'allumage, sinon la couleur de la LED est délavée
+  // (vérifié sur capture : jaune, orange et rouge viraient au blanc crème).
+  const base = mesh.material.color.clone();
   return {
-    on(color, level) { mesh.material.emissive.set(color); mesh.material.emissiveIntensity = INTENSITY[level] ?? 1.5; },
-    off() { mesh.material.emissive.set('#000000'); mesh.material.emissiveIntensity = 0; },
+    on(color, level, intensity) {
+      mesh.material.color.set('#000000');
+      mesh.material.emissive.set(color);
+      mesh.material.emissiveIntensity = intensity ?? INTENSITY[level] ?? 1.3;
+    },
+    off() { mesh.material.color.copy(base); mesh.material.emissive.set('#000000'); mesh.material.emissiveIntensity = 0; },
   };
 }
 
-export function createLedView({ config, regions = null, doc = document }) {
-  const levels = config.led?.levels ?? {};
+/** extraLevels : niveaux d'alerte de l'équipe (src/content/led.fr.js), en plus de ceux du dossier (config.json). */
+export function createLedView({ config, regions = null, doc = globalThis.document, extraLevels = {} }) {
+  const levels = { ...(config.led?.levels ?? {}), ...extraLevels };
   const segs = regions ?? Object.fromEntries(Object.entries(SEGMENT_IDS)
     .map(([dir, id]) => [dir, doc.getElementById(id) ? [primitiveSegment(doc.getElementById(id))] : []]));
   let lit = 0;
@@ -48,7 +56,7 @@ export function createLedView({ config, regions = null, doc = document }) {
     const n = list.length;
     // Largeur selon le niveau : INFO = moitié centrale de la région ; sinon région entière.
     const chosen = level === 'INFO' && n >= 3 ? list.slice(Math.floor(n / 4), n - Math.floor(n / 4)) : list;
-    chosen.forEach((s) => s.on(style.color, level));
+    chosen.forEach((s) => s.on(style.color, level, style.intensity));
     lit = chosen.length;
     return true;
   }
@@ -59,7 +67,7 @@ export function createLedView({ config, regions = null, doc = document }) {
     const all = [...segs.left, ...segs.center, ...segs.right];
     const style = levels[level];
     if (!style) return false;
-    for (const i of indices) all[i]?.on(style.color, level);
+    for (const i of indices) all[i]?.on(style.color, level, style.intensity);
     lit = indices.filter((i) => all[i]).length;
     return true;
   }

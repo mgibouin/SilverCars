@@ -11,6 +11,32 @@ export function attachLabPanel({ core, content, keymap }) {
   const lab = $('lab');
   const status = (message) => { $('status').textContent = message; };
 
+  // ---------- bande LED : une ligne par zone, un bouton par niveau d'alerte (src/content/led.fr.js) ----------
+  const ledGrid = $('led-alerts');
+  if (ledGrid && content.ledAlerts) {
+    for (const [direction, zone] of Object.entries(content.ledZones)) {
+      const row = document.createElement('div');
+      row.className = 'led-row';
+      row.append(Object.assign(document.createElement('span'), { className: 'led-zone', textContent: zone }));
+      for (const [level, alert] of Object.entries(content.ledAlerts)) {
+        const btn = Object.assign(document.createElement('button'), { type: 'button', textContent: alert.label });
+        btn.dataset.lab = 'led';
+        btn.dataset.direction = direction;
+        btn.dataset.level = level;
+        btn.style.setProperty('--led', alert.color);
+        btn.title = `${zone} · ${alert.label}`;
+        row.append(btn);
+      }
+      ledGrid.append(row);
+    }
+    bus.on('led.rendered', (e) => {
+      const { direction, level } = e.payload;
+      const alert = level && content.ledAlerts[level];
+      $('led-status').textContent = direction ? `${content.ledZones[direction]} · ${alert?.label ?? level}` : 'éteinte';
+      ledGrid.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.direction === direction && b.dataset.level === level));
+    });
+  }
+
   // ---------- boutons ----------
   const handlers = {
     start: (btn) => core.act('scenario.start', { scenarioId: btn.dataset.scenario }),

@@ -32,6 +32,21 @@ Le comportement de chaque commande est inchangé.
 
 Les couleurs des témoins sont celles du fichier (`default_emission_color`). Leur intensité allumée est 2,5, comme `TT_GEAR_D`, le seul témoin allumé dans le fichier. Le fond de studio `Studio_Cyclo` est masqué au chargement.
 
+## Bande LED : allumage manuel par zone et niveau d'alerte (demande de l'équipe, 11/12/2026)
+
+C'est une première étape, pour régler les couleurs avec les retours. Ensuite, la bande suivra les événements de la vidéo, et des sons seront ajoutés.
+
+- **Panneau expérimentateur**, section « Bande LED » : une ligne par zone et un bouton par niveau. Les zones sont : **Extrême gauche** (`LEDSTRIP_SIDE_L_01–06`, le long de la vitre conducteur), Gauche (segments 1–5), Centre (6–11), Droite (12–16) et **Extrême droite** (`LEDSTRIP_SIDE_R_01–06`, le long de la vitre passager). Les niveaux sont :
+  - **Attention**, en jaune ;
+  - **Grave**, en orange ;
+  - **Très grave**, en rouge.
+
+  Le bouton actif est encadré, et l'état s'affiche sous la grille. « Éteindre la bande LED » éteint tout.
+- **Réglages** dans [src/content/led.fr.js](src/content/led.fr.js) : couleur, intensité et `sound` (prévu pour les sons, encore vide). Ajouter un niveau dans ce fichier ajoute une colonne au panneau.
+- **Une seule zone allumée à la fois**, selon la règle du dossier (`alerts.onePrimaryAlert`). Les niveaux du dossier (`INFO`, `VIGILANCE`, `URGENT` de `data/config.json`) restent disponibles pour le code.
+- **Base des segments.** Elle est blanche dans le modèle. Elle est passée en noir pendant l'allumage, sinon les couleurs viraient au blanc crème (vérifié sur capture), puis restaurée à l'extinction.
+- **Vérifications** : 12 tests unitaires (`tests/led.test.mjs`). Le test dans le navigateur clique sur les 15 boutons et contrôle la couleur réellement affichée sur chacun des 28 segments. Captures : `test-output/08c` à `08g`.
+
 ## Retours du test en casque du 11/12/2026
 
 ### 1. « On survole la route », « on roule sur le trottoir »
@@ -152,7 +167,7 @@ Le test dans le navigateur mesure la position « antibrouillards avant » sur la
 
 ## Vérifications
 
-`npm test` : 103/103. `npm run smoke` : 93/93. Le test dans le navigateur vérifie :
+`npm test` : 121/121. `npm run smoke` : 94/94. Le test dans le navigateur vérifie :
 
 - le chargement du cockpit v30 par défaut ;
 - l'absence de surcouche sur l'écran ;

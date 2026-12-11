@@ -60,3 +60,10 @@ kbd { font-family: ui-monospace, Consolas, monospace; background: #22408D; borde
 .field.inline { flex-direction: row; align-items: center; gap: 6px; margin: 0; }
 .field.inline select { width: auto; }
 h2 small#env-status { color: #9FD8CF; }
+
+/* Bande LED : grille zone × niveau d'alerte (panneau expérimentateur) */
+.led-grid { display: grid; gap: 4px; margin: 4px 0 6px; }
+.led-row { display: grid; grid-template-columns: 92px repeat(3, 1fr); gap: 4px; align-items: center; }
+.led-zone { font-size: 12px; color: var(--muted, #AAB6D3); }
+.led-row button { border-left: 6px solid var(--led); padding-left: 6px; }
+.led-row button.on { background: color-mix(in srgb, var(--led) 45%, #1B2A55); outline: 2px solid var(--led); }
