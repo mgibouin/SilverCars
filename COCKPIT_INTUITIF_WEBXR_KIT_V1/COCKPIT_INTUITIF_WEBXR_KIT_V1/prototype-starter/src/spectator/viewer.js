@@ -38,6 +38,35 @@ export function attachSpectatorViewer({ core, scene, view, envView, ledTimeline,
     rays[side] = { line, dot };
   }
 
+  // ---------- mains suivies (squelette couleur peau : 25 articulations, os des doigts) ----------
+  const BONES = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [8, 9], [0, 10], [10, 11], [11, 12], [12, 13], [13, 14],
+    [0, 15], [15, 16], [16, 17], [17, 18], [18, 19], [0, 20], [20, 21], [21, 22], [22, 23], [23, 24], [5, 10], [10, 15], [15, 20]];
+  const skin = new THREE.Color('#D9B39A');
+  const handViews = {};
+  for (const side of ['left', 'right']) {
+    const dots = new THREE.InstancedMesh(new THREE.SphereGeometry(0.0075, 10, 8), new THREE.MeshBasicMaterial({ color: skin }), 25);
+    const lines = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(BONES.length * 6), 3)),
+      new THREE.LineBasicMaterial({ color: skin }));
+    dots.frustumCulled = lines.frustumCulled = false;
+    dots.visible = lines.visible = false;
+    scene.object3D.add(dots, lines);
+    handViews[side] = { dots, lines };
+  }
+  const tmpM4 = new THREE.Matrix4();
+  function drawHands() {
+    for (const side of ['left', 'right']) {
+      const j = target?.hands?.[side];
+      const { dots, lines } = handViews[side];
+      dots.visible = lines.visible = Boolean(j);
+      if (!j) continue;
+      for (let k = 0; k < 25; k++) dots.setMatrixAt(k, tmpM4.makeTranslation(j[k * 3], j[k * 3 + 1], j[k * 3 + 2]));
+      dots.instanceMatrix.needsUpdate = true;
+      const pa = lines.geometry.attributes.position;
+      BONES.forEach(([a, b], i) => { pa.setXYZ(i * 2, j[a * 3], j[a * 3 + 1], j[a * 3 + 2]); pa.setXYZ(i * 2 + 1, j[b * 3], j[b * 3 + 1], j[b * 3 + 2]); });
+      pa.needsUpdate = true;
+    }
+  }
+
   // ---------- état reçu ----------
   let epoch = 0;          // décalage d'horodatage par séance rejouée (anti-rebond indépendant d'une séance à l'autre)
   let session = null;
@@ -136,6 +165,7 @@ export function attachSpectatorViewer({ core, scene, view, envView, ledTimeline,
       if (!c) continue;
       const o = new THREE.Vector3().fromArray(c.pose, 0);
       const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(new THREE.Quaternion().fromArray(c.pose, 3));
+      if (c.tip) { line.visible = false; dot.visible = true; dot.position.fromArray(c.tip); continue; } // sans pointeur
       const end = c.hit ? new THREE.Vector3().fromArray(c.hit) : o.clone().addScaledVector(dir, 1.2);
       line.geometry.attributes.position.setXYZ(0, o.x, o.y, o.z);
       line.geometry.attributes.position.setXYZ(1, end.x, end.y, end.z);
@@ -143,6 +173,7 @@ export function attachSpectatorViewer({ core, scene, view, envView, ledTimeline,
       dot.visible = Boolean(c.hit);
       dot.position.copy(end);
     }
+    drawHands();
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);

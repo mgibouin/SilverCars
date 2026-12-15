@@ -187,6 +187,13 @@ Bilan : 12 situations. Ce sont des piétons qui traversent ou marchent sur la ch
 
 Les réglages se trouvent dans `src/content/led.fr.js` : couleurs, intensités, sons, repère, vitesse de glissement, panoramique.
 
+## Mains plutôt que pointeurs en VR (demande de l'équipe, 15/12/2026)
+- **Mains nues (mode principal).** On pose les manettes : le casque suit les mains, et l'on appuie sur une commande en la **touchant du bout de l'index**. La session VR demande le suivi des mains ; il doit aussi être activé dans les réglages du Quest.
+- **Pas d'appui accidentel.** Un appui ne compte que si le doigt **arrive par l'avant** de la commande, c'est-à-dire s'il est passé juste devant dans la demi-seconde. Une main qui traverse le tableau de bord par le côté ou par derrière n'appuie sur rien. Tant que le doigt reste sur la commande, il ne compte qu'un appui. À quelques centimètres, un anneau de survol montre la commande visée.
+- **Pointeurs laser désactivés par défaut.** Avec les manettes en main, les mains virtuelles appuient de la même façon, en touchant. Pour rétablir les pointeurs (rayon et gâchette), ajouter `?pointeurs=on` à l'adresse.
+- **Vue spectateur.** Le public voit les mains de la personne : squelette des doigts couleur peau, 25 articulations par main. Avec une manette sans pointeur, il voit le point de contact.
+- **Recentrage.** Sans manette, le geste système du Quest (bouton Meta, appui long) recentre la place conducteur, comme avant.
+
 ## Levier de vitesse : P au parking, pause pendant le trajet (demande de l'équipe, 15/12/2026)
 - **Combiné, P R N D.** Tant que le levier n'a pas été actionné (voiture éteinte ou démarrée au parking), c'est **P** qui est encadré et blanc, et D est gris comme R et N. En marche avant, on retrouve l'image d'origine, avec D encadré. Les formes viennent de l'image d'origine : le cadre turquoise du D est déplacé, les lettres sont recolorées.
 - **Levier pendant le trajet = pause.** Le prototype et la vidéo se figent : vidéo, volant, clignotant, vitesse, bande LED, et le ping de la bande se tait. Le combiné et le voyant du sélecteur passent sur **P**, sans l'inscription « DRIVE ». Un nouvel appui sur le levier fait reprendre et repasse en **D**. Pendant les 5 s d'arrêt du départ, la pause retient aussi le départ.

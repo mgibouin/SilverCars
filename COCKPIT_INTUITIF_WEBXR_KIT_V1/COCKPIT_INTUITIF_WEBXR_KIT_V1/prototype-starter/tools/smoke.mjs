@@ -750,20 +750,35 @@ try {
   await sleep(400);
   const activations = () => evaluate(`${C}.logger.all().filter(e => e.type === 'agent.activate').length`);
   const before = await activations();
+  const frames = (n) => evaluate(`new Promise((r) => { let k = 0; const s = document.querySelector('a-scene'); const f = () => (++k >= ${n} ? r() : s.object3D.onAfterRender = f); s.object3D.onAfterRender = f; setTimeout(r, 60000); })`);
+  // Le doigt est piloté par window.__tip.z (cm devant la face du bouton ; null = main non suivie).
   await evaluate(`(() => {
     const btn = document.getElementById('AGENT_BUTTON');
     const d = btn.components['ci-clickable'].data;
     const poke = document.getElementById('HAND_RIGHT').components['ci-hand-poke'];
-    window.__tip = { on: true };
-    poke.readTip = () => (window.__tip.on ? btn.object3D.localToWorld(new AFRAME.THREE.Vector3(0, d.ringY, d.ringZ)) : null);
+    window.__tip = { z: null };
+    poke.readTip = () => (window.__tip.z == null ? null : btn.object3D.localToWorld(new AFRAME.THREE.Vector3(0, d.ringY, d.ringZ + window.__tip.z / 100)));
   })()`);
-  // Doigt laissé sur le bouton pendant au moins 20 images (cadence variable en rendu logiciel) : un seul appui.
-  await evaluate(`new Promise((r) => { let n = 0; const s = document.querySelector('a-scene'); const f = () => (++n >= 20 ? r() : s.object3D.onAfterRender = f); s.object3D.onAfterRender = f; setTimeout(r, 60000); })`);
+  // Main qui arrive directement sur le bouton, sans passer devant (traversée par le côté ou par derrière) : rien.
+  await evaluate(`window.__tip.z = 0`);
+  await frames(10);
+  const sideways = await activations();
+  await evaluate(`window.__tip.z = null`);
+  await frames(3);
+  check('VR mains : une main qui arrive sur le bouton sans passer devant ne l’appuie pas (pas d’appui accidentel)', sideways === before, `${sideways - before} appui(s)`);
+  // Doigt qui arrive par l'avant (3 cm devant, puis sur la face), laissé ≥ 20 images : un seul appui.
+  await evaluate(`window.__tip.z = 3`);
+  await frames(4);
+  await evaluate(`window.__tip.z = 0`);
+  await frames(20);
   const afterPress = await activations();
-  await evaluate(`window.__tip.on = false`);
+  await evaluate(`window.__tip.z = null`);
   await sleep(200);
-  check('VR mains nues : le bout de l’index sur le bouton vocal l’appuie (une seule fois tant que le doigt reste)',
+  check('VR mains nues : le bout de l’index qui arrive par l’avant sur le bouton vocal l’appuie (une seule fois tant que le doigt reste)',
     afterPress - before === 1 && await evaluate(`${C}.logger.all().filter(e => e.type === 'agent.listening').length > 0`), `${afterPress - before} appui(s), agent ${await evaluate(`${C}.agent.state`)}`);
+  const rays = await evaluate(`['CONTROLLER_LEFT', 'CONTROLLER_RIGHT'].map((id) => { const e = document.getElementById(id);
+    return id + ':' + (e.getAttribute('raycaster').enabled ? 'rayon' : 'sans rayon') + '/' + (e.getAttribute('ci-hand-poke')?.source ?? '-'); }).join(' ')`);
+  check('VR : pointeurs laser coupés par défaut, les manettes appuient en touchant (main virtuelle)', !rays.includes(':rayon') && rays.split('controller').length === 3, rays);
   await key('Escape', 'Escape', 27);
   // Étalonnage : écran du PC inchangé ; profil casque (neutral, gain, saturation) appliqué à tous les matériaux.
   check('Couleurs écran du PC inchangées (ACES, exposition 1,05)', await evaluate(`(() => { const r = document.querySelector('a-scene').renderer;

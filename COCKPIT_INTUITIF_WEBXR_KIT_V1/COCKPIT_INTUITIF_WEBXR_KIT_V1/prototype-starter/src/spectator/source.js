@@ -11,7 +11,7 @@
 const round = (v) => Math.round(v * 1000) / 1000;
 const NOT_MIRRORED = new Set(['experiment.export', 'camera.recenter', 'environment.quality']);
 
-export function attachSpectatorSource({ core, scene, view, envView, ledTimeline, radarChoice = null, vikMode = () => false, rateHz = 30 }) {
+export function attachSpectatorSource({ core, scene, view, envView, ledTimeline, radarChoice = null, pointers = false, vikMode = () => false, rateHz = 30 }) {
   const THREE = AFRAME.THREE;
   const session = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
   let ws = null;
@@ -95,9 +95,28 @@ export function attachSpectatorSource({ core, scene, view, envView, ledTimeline,
   const pack = (matrix) => { matrix.decompose(p, q, s); return [p.x, p.y, p.z, q.x, q.y, q.z, q.w].map(round); };
   const ctrl = (id) => {
     const el = document.getElementById(id);
-    if (!el?.object3D?.visible) return null;
+    if (!el?.object3D?.visible || !el.components?.['tracked-controls']?.controller) return null;
+    if (!pointers) {
+      // Sans pointeur : point de contact au bout de la main virtuelle (src/ui/hands.js).
+      const o = el.getAttribute('ci-hand-poke')?.tipOffset ?? { x: 0, y: -0.02, z: -0.075 };
+      const t = el.object3D.localToWorld(new THREE.Vector3(o.x, o.y, o.z));
+      return { pose: pack(m.copy(el.object3D.matrixWorld)), hit: null, tip: [t.x, t.y, t.z].map(round) };
+    }
     const hit = el.components?.raycaster?.intersections?.[0]?.point;
     return { pose: pack(m.copy(el.object3D.matrixWorld)), hit: hit ? [hit.x, hit.y, hit.z].map(round) : null };
+  };
+  // Mains suivies : 25 articulations (espace de l'entité → monde), au millimètre.
+  const jp = new THREE.Vector3();
+  const joints = (id) => {
+    const el = document.getElementById(id);
+    const h = el?.components?.['hand-tracking-controls'];
+    if (!h?.hasPoses || !h.jointPoses) return null;
+    const out = [];
+    for (let j = 0; j < 25; j++) {
+      jp.set(h.jointPoses[j * 16 + 12], h.jointPoses[j * 16 + 13], h.jointPoses[j * 16 + 14]).applyMatrix4(el.object3D.matrixWorld);
+      out.push(round(jp.x), round(jp.y), round(jp.z));
+    }
+    return out;
   };
 
   function poseFrame() {
@@ -110,6 +129,7 @@ export function attachSpectatorSource({ core, scene, view, envView, ledTimeline,
       head: pack(m.copy(cam.matrixWorld)),
       left: xr ? ctrl('CONTROLLER_LEFT') : null,
       right: xr ? ctrl('CONTROLLER_RIGHT') : null,
+      hands: xr ? { left: joints('HAND_LEFT'), right: joints('HAND_RIGHT') } : null,
       video: video ? { t: round(video.currentTime || 0), playing: !video.paused, showing: envView.showing } : null,
       light: round(light),
     });

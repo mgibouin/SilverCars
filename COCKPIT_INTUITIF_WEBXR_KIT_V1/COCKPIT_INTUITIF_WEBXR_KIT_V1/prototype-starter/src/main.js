@@ -60,7 +60,8 @@ async function boot() {
 
   const view = attachCockpitView({ core, scene, content: CONTENT, leds: createLedView({ config: data.config, extraLevels: CONTENT.ledAlerts }) });
   const grading = attachGrading({ scene });
-  attachHands({ scene });
+  // Mains en VR : toucher du bout du doigt ; pointeurs laser seulement avec ?pointeurs=on (src/ui/hands.js).
+  const hands = attachHands({ scene, pointers: params.get('pointeurs') === 'on' });
   const envView = attachEnvironmentView({ core, scene, plan: CONTENT.environment });
   // Bande LED pilotée par les dangers de la vidéo (src/content/ledTimeline.fr.js) ; le panneau bascule en manuel.
   // Son de la bande : suit la zone allumée (vidéo ou manuel) ; autorisé au premier geste (clic, casque, commande).
@@ -203,7 +204,7 @@ async function boot() {
   } else {
     // Diffusion vers la vue spectateur (désactivable : ?diffusion=off). La pose n'est envoyée que si un écran regarde.
     if (params.get('diffusion') !== 'off') {
-      const src = attachSpectatorSource({ core, scene, view, envView, ledTimeline, radarChoice, vikMode: () => core.profile.agentMode() === 'vik' });
+      const src = attachSpectatorSource({ core, scene, view, envView, ledTimeline, radarChoice, pointers: hands.pointers, vikMode: () => core.profile.agentMode() === 'vik' });
       if (params.has('debug')) window.__spectatorSource = src;
     }
 
