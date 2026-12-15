@@ -109,6 +109,13 @@
         <button type="button" id="led-mode" class="led-mode" title="Automatique : la bande suit les dangers repérés dans la vidéo. Un appui sur la grille passe en manuel.">Mode : automatique (vidéo)</button>
         <button type="button" id="led-sound" class="led-mode" title="Bips de la bande LED (plus rapides, plus aigus et plus forts avec la gravité ; du côté du danger).">Son : activé</button>
       </div>
+      <div class="row radar-row">
+        <label for="radar-variant">Son du radar</label>
+        <select id="radar-variant" title="Trois variantes du ping de l'équipe, même tonalité grave (src/content/led.fr.js > LED_SOUND)"></select>
+        <button type="button" data-radar-level="ATTENTION" title="Écouter : Attention">A</button>
+        <button type="button" data-radar-level="GRAVE" title="Écouter : Grave">G</button>
+        <button type="button" data-radar-level="TRES_GRAVE" title="Écouter : Très grave">TG</button>
+      </div>
       <!-- Grille zone × niveau, générée par src/ui/labPanel.js depuis content.ledAlerts (Attention, Grave, Très grave). -->
       <div id="led-alerts" class="led-grid"></div>
       <div class="row">

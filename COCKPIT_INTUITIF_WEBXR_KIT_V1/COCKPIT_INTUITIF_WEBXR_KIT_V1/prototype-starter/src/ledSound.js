@@ -1,5 +1,5 @@
-// Son de la bande LED (demande de l'équipe, 14/12/2026) — ping radar de l'équipe (assets/sounds/radar-ping.mp3, tiré de
-// « bruit radar usagers.mp3 ») ; bips synthétisés en repli si le fichier ne se charge pas.
+// Son de la bande LED (demande de l'équipe, 14/12/2026) — ping radar de l'équipe (assets/sounds/radar-*.mp3, tirés de
+// « bruit radar usagers.mp3 », variante au choix) ; bips synthétisés en repli si le fichier ne se charge pas.
 // Le son suit la zone allumée : il s'intensifie avec la gravité (plus rapide, plus aigu, plus fort) et vient du côté du
 // danger (panoramique gauche / droite). Réglages : src/content/led.fr.js (LED_ALERTS[…].sound, LED_GLIDE.pan).
 //
@@ -97,6 +97,13 @@ export function createLedSound({ alerts, pan = {}, makeContext = defaultContext,
     start();
   }
 
+  /** Écoute d'un niveau sans toucher à la bande (choix du son dans le panneau) : quelques pings, au centre. */
+  function preview(level, count = 3) {
+    const sound = alerts[level]?.sound;
+    if (!sound) return;
+    for (let i = 0; i < count; i++) timers.setTimeout(() => beep(sound, 0), (i * 1000) / Math.max(1, sound.perS));
+  }
+
   /** Prototype en pause (levier de vitesse pendant le trajet) : la bande se tait, puis reprend. */
   function setPaused(on) {
     paused = !!on;
@@ -108,7 +115,7 @@ export function createLedSound({ alerts, pan = {}, makeContext = defaultContext,
     if (enabled) start(); else stop();
   }
 
-  return { update, unlock, setEnabled, setPaused, get enabled() { return enabled; }, get playing() { return !!timer; }, get beeps() { return beeps; } };
+  return { update, unlock, setEnabled, setPaused, preview, get enabled() { return enabled; }, get playing() { return !!timer; }, get beeps() { return beeps; } };
 }
 
 function defaultContext() {

@@ -449,10 +449,12 @@ try {
     radar: window.__car.samples.radar.buffer?.duration ?? window.__car.samples.radar.error ?? null,
     clic: window.__car.samples.indicator.buffer?.duration ?? window.__car.samples.indicator.error ?? null,
     // amplitude crête des sons décodés (un fichier muet ne doit pas passer inaperçu)
+    variants: Object.keys(window.__cockpit.content.ledSound.variants).map((k) => k + ':' + (window.__car.radarChoice.set(k) && window.__car.samples.radar.buffer ? 'ok' : 'absent')).join(' '),
+    reset: window.__car.radarChoice.set(window.__cockpit.content.ledSound.default),
     peaks: ['radar', 'indicator'].map((k) => { const b = window.__car.samples[k].buffer; if (!b) return 0; const d = b.getChannelData(0); let m = 0; for (let i = 0; i < d.length; i++) m = Math.max(m, Math.abs(d[i])); return Math.round(m * 100) / 100; }),
     ctx: window.__car.samples.radar.buffer ? 'ok' : 'none' })`);
   check('Sons de l’équipe chargés et audibles (ping radar, clic du clignotant : crête > 0,3) ; ping de la bande pendant le danger',
-    snd.playing && snd.beeps > 0 && snd.radar > 0.3 && snd.clic > 0.2 && snd.peaks.every((p) => p > 0.3), JSON.stringify(snd));
+    snd.playing && snd.beeps > 0 && snd.radar > 0.3 && snd.clic > 0.2 && snd.peaks.every((p) => p > 0.3) && !snd.variants.includes('absent'), JSON.stringify(snd));
   lv = await ledAt(42);
   const rest = await evaluate(`(() => { const m = document.getElementById('COCKPIT_MODEL').object3D;
     const names = [...Array(6)].map((_, i) => 'LEDSTRIP_SIDE_L_0' + (i + 1)).concat([...Array(16)].map((_, i) => 'LEDSTRIP_SEG_' + String(i + 1).padStart(2, '0')), [...Array(6)].map((_, i) => 'LEDSTRIP_SIDE_R_0' + (i + 1)));

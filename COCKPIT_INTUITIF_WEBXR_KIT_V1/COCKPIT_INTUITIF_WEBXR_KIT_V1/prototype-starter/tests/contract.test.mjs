@@ -26,6 +26,7 @@ const DOCUMENTED_EXTRAS = new Set([
   'cockpit.model.unavailable',
   'led.timeline',            // bande LED pilotée par les dangers repérés dans la vidéo (src/ledTimeline.js)
   'led.mode',
+  'led.sound',               // expérimentateur : variante du son du radar (src/content/led.fr.js > LED_SOUND)
   'speed.display',
   'indicator.state',
   'indicator.prompt',        // rappel « clignotant à mettre soi-même » (src/content/car.fr.js > MANUAL_INDICATOR)

@@ -25,11 +25,18 @@ export const LED_ALERTS = {
 //   colorMs: durée du fondu de couleur entre deux niveaux
 //   pan    : position du son dans l'espace selon la zone (−1 = tout à gauche, +1 = tout à droite)
 //   glow   : halo lumineux autour des LED allumées
-// Fichier du ping : « bruit radar usagers.mp3 » de l'équipe, retravaillé (15/12/2026, npm run sounds → tools/build-sounds.mjs) :
-// plus grave (≈ 195 Hz), octave discrète pour les petits haut-parleurs du casque, attaque douce, traîne courte.
-// Rythme volontairement sobre (retour de l'équipe : le ping lassait) : Attention = un ping toutes les 2 s ; Grave = 2/s ;
-// Très grave = 4/s, plus fort et à peine plus aigu (≈ 218 Hz, toujours plus grave que le fichier d'origine).
-export const LED_SOUND = { sample: 'assets/sounds/radar-ping.mp3' };
+// Ping de la bande : « bruit radar usagers.mp3 » de l'équipe, retravaillé (15/12/2026, npm run sounds → tools/build-sounds.mjs).
+// Trois variantes dans la même tonalité grave (≈ 195 Hz), au choix dans le panneau (choix mémorisé sur l'appareil, repris
+// par l'écran spectateur ; adresse : ?radar=sonar|pulse|carillon). Rythme sobre : Attention = un ping toutes les 2 s ;
+// Grave = 2/s ; Très grave = 4/s, plus fort et à peine plus aigu (≈ 218 Hz).
+export const LED_SOUND = {
+  default: 'sonar',
+  variants: {
+    sonar: { label: 'Sonar', sample: 'assets/sounds/radar-sonar.mp3' },          // feutré, léger écho
+    pulse: { label: 'Pulsation', sample: 'assets/sounds/radar-pulse.mp3' },      // « ba-dum », deux impulsions rondes
+    carillon: { label: 'Carillon grave', sample: 'assets/sounds/radar-carillon.mp3' }, // ping + quinte douce
+  },
+};
 
 export const LED_GLIDE = {
   rest: { color: '#22E39A', intensity: 1.3, width: 2 }, // vert-turquoise « tout va bien » (distinct du bleu de VIK et des alertes)

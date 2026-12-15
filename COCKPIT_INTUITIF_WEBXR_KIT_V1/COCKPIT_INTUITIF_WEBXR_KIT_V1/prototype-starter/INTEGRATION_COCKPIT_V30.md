@@ -200,15 +200,16 @@ Les deux fichiers déposés à la racine du dépôt sont des boucles de 20 s, à
 - `bruit clignotant` : un clic de relais par battement ;
 - `bruit radar usagers.mp3` : un ping de sonar grave, qui s'éteint en 0,35 s.
 
-Le prototype n'en garde qu'**un seul exemplaire chacun**, fabriqué par `npm run sounds` (`tools/build-sounds.mjs`, à partir des fichiers de la racine) :
+Les fichiers d'origine sont versionnés à la racine du dépôt. Le prototype en tire des extraits courts, fabriqués par `npm run sounds` (`tools/build-sounds.mjs`, à partir des fichiers de la racine) :
 - **Clic du clignotant** (`assets/sounds/clignotant-tic.mp3`) : extrait tel quel et rendu plus fort. Il est joué à chaque allumage de la flèche, pour tous les clignotants, y compris celui à mettre soi-même. Réglage : `CAR_SOUNDS.indicatorSample` dans `src/content/car.fr.js`.
-- **Ping de la bande LED** (`assets/sounds/radar-ping.mp3`) : il a été **retravaillé à la demande de l'équipe**, qui le trouvait lassant :
-  - plus grave, à environ 195 Hz au lieu de 260 Hz ;
-  - la même note une octave au-dessus, très en retrait, pour que les petits haut-parleurs du casque restituent la note grave ;
-  - attaque adoucie et traîne raccourcie à 0,45 s ;
-  - rythme sobre selon la gravité, et placement à gauche ou à droite selon le danger.
+- **Ping de la bande LED.** Après deux retours de l'équipe (« plus grave », puis « on n'aime pas »), le prototype propose **trois variantes dans la même tonalité grave** (environ 195 Hz, 5 demi-tons sous le fichier d'origine), toutes tirées du ping de l'équipe :
+  - **Sonar** (`radar-sonar.mp3`, par défaut) : le ping seul, feutré, avec un léger écho ;
+  - **Pulsation** (`radar-pulse.mp3`) : deux impulsions brèves et rondes (« ba-dum ») ;
+  - **Carillon grave** (`radar-carillon.mp3`) : le ping et sa quinte, en retrait.
 
-  Réglages : `LED_ALERTS[…].sound` et `LED_SOUND` dans `src/content/led.fr.js` ; hauteur, octave et durée du ping dans `RADAR` (`tools/build-sounds.mjs`).
+  On choisit la variante dans le panneau (section Bande LED > « Son du radar ») ; les boutons A, G et TG font écouter chaque niveau. Le choix est mémorisé sur l'appareil et repris par l'écran spectateur ; on peut aussi l'imposer par l'adresse avec `?radar=sonar|pulse|carillon`.
+
+  Réglages : `LED_SOUND` et `LED_ALERTS[…].sound` dans `src/content/led.fr.js`, et les variantes (`VARIANTS`) dans `tools/build-sounds.mjs`.
 
 | Niveau | Pings | Hauteur (`rate`) | Volume |
 |---|---|---|---|

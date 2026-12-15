@@ -67,7 +67,16 @@ async function boot() {
   // Un seul contexte audio (bande LED + sons du véhicule).
   const audio = createAudioContextProvider();
   // Sons de l'équipe (assets/sounds/) : ping radar de la bande LED, clic du clignotant ; repli synthétisé sinon.
-  const samples = { radar: loadSample(audio, CONTENT.ledSound?.sample), indicator: loadSample(audio, CONTENT.carSounds.indicatorSample) };
+  // Ping radar : trois variantes (src/content/led.fr.js > LED_SOUND), choix mémorisé sur l'appareil ou ?radar=…
+  const radarVariants = Object.fromEntries(Object.entries(CONTENT.ledSound.variants).map(([k, v]) => [k, loadSample(audio, v.sample)]));
+  const radarChoice = {
+    key: [params.get('radar'), localStorage.getItem('ci.radar.variant'), CONTENT.ledSound.default].find((k) => k && radarVariants[k]),
+    set(k) { if (!radarVariants[k]) return false; this.key = k; try { localStorage.setItem('ci.radar.variant', k); } catch { /* privé */ } core.bus.emit('led.sound', { variant: k }, 'researcher'); return true; },
+  };
+  const samples = {
+    radar: { get buffer() { return radarVariants[radarChoice.key]?.buffer ?? null; }, get error() { return radarVariants[radarChoice.key]?.error ?? null; } },
+    indicator: loadSample(audio, CONTENT.carSounds.indicatorSample),
+  };
   const ledSound = createLedSound({ alerts: CONTENT.ledAlerts, pan: CONTENT.ledGlide.pan, makeContext: audio, sample: samples.radar });
   // Sons du véhicule : mise sous tension (Start & Stop), passage en D (levier). src/carSounds.js, src/content/car.fr.js.
   let viewerRef = null; // vue spectateur : pas de sons pendant le rattrapage d'une séance en cours
@@ -157,7 +166,7 @@ async function boot() {
   if (!spectator) {
     attachVoice({ core });
     attachInputs({ core, scene, content: CONTENT, onTogglePanel: () => panel?.togglePanel() });
-    panel = attachLabPanel({ core, content: CONTENT, keymap: KEYMAP, ledTimeline, ledSound });
+    panel = attachLabPanel({ core, content: CONTENT, keymap: KEYMAP, ledTimeline, ledSound, radarChoice });
   }
 
   // VR : la tête réelle est amenée à la place des yeux du conducteur (src/ui/cockpitView.js, recenter).
@@ -187,14 +196,14 @@ async function boot() {
   core.boot();
   if (params.has('debug')) { window.__cockpit = core; window.__grading = grading; }
   if (spectator) {
-    const viewer = attachSpectatorViewer({ core, scene, view, envView, ledTimeline, ledSound, content: CONTENT, params });
+    const viewer = attachSpectatorViewer({ core, scene, view, envView, ledTimeline, ledSound, radarChoice, content: CONTENT, params });
     viewerRef = viewer;
-    if (params.has('debug')) Object.assign(window, { __spectator: viewer, __ledTimeline: ledTimeline, __ledSound: ledSound, __car: { sounds: carSounds, speedometer, steering, samples } });
+    if (params.has('debug')) Object.assign(window, { __spectator: viewer, __ledTimeline: ledTimeline, __ledSound: ledSound, __car: { sounds: carSounds, speedometer, steering, samples, radarChoice } });
     document.body.dataset.ready = 'true';
   } else {
     // Diffusion vers la vue spectateur (désactivable : ?diffusion=off). La pose n'est envoyée que si un écran regarde.
     if (params.get('diffusion') !== 'off') {
-      const src = attachSpectatorSource({ core, scene, view, envView, ledTimeline, vikMode: () => core.profile.agentMode() === 'vik' });
+      const src = attachSpectatorSource({ core, scene, view, envView, ledTimeline, radarChoice, vikMode: () => core.profile.agentMode() === 'vik' });
       if (params.has('debug')) window.__spectatorSource = src;
     }
 
@@ -234,7 +243,7 @@ ${inventoryContext(CONTENT.contractControls)}` : '',
     } else {
       startVik().then((ctl) => { if (params.has('vik') || params.has('vics') || forced === 'vik') { ctl.setAuto(false); core.profile.setAgentMode('vik', 'researcher'); } });
     }
-    if (params.has('debug')) Object.assign(window, { __ledTimeline: ledTimeline, __ledSound: ledSound, __car: { sounds: carSounds, speedometer, steering, samples } });
+    if (params.has('debug')) Object.assign(window, { __ledTimeline: ledTimeline, __ledSound: ledSound, __car: { sounds: carSounds, speedometer, steering, samples, radarChoice } });
     document.body.dataset.ready = 'true';
   }
 

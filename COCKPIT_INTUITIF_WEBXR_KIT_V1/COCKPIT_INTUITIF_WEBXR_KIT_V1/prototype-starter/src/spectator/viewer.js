@@ -10,7 +10,7 @@
 // Réglages par l'adresse : &fov=75 (champ vertical, degrés) · &lissage=60 (ms, 0 = aucun) · &infos=off (sans bandeau).
 // Touche H : afficher / masquer le bandeau d'informations. F11 : plein écran (survit au rechargement de la page).
 
-export function attachSpectatorViewer({ core, scene, view, envView, ledTimeline, ledSound, content, params }) {
+export function attachSpectatorViewer({ core, scene, view, envView, ledTimeline, ledSound, radarChoice = null, content, params }) {
   const THREE = AFRAME.THREE;
   const $ = (id) => document.getElementById(id);
   const fov = Number(params.get('fov')) || 75;
@@ -78,7 +78,10 @@ export function attachSpectatorViewer({ core, scene, view, envView, ledTimeline,
       case 'agentMode': core.profile.setAgentMode(msg.mode, 'system'); break;
       case 'external': view.showExternal?.(msg.ext); showAgent(msg.ext); break;
       case 'ledMode': ledTimeline?.setMode(msg.mode, 'system'); break;
-      case 'settings': if (msg.projection) envView?.setProjection?.(msg.projection); break;
+      case 'settings':
+        if (msg.projection) envView?.setProjection?.(msg.projection);
+        if (msg.radar && radarChoice && msg.radar !== radarChoice.key) radarChoice.set(msg.radar);
+        break;
       case 'pose':
         target = msg;
         xr = msg.xr;

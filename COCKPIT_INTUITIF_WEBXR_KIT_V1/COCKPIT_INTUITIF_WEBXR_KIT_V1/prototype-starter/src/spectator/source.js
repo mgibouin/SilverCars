@@ -11,7 +11,7 @@
 const round = (v) => Math.round(v * 1000) / 1000;
 const NOT_MIRRORED = new Set(['experiment.export', 'camera.recenter', 'environment.quality']);
 
-export function attachSpectatorSource({ core, scene, view, envView, ledTimeline, vikMode = () => false, rateHz = 30 }) {
+export function attachSpectatorSource({ core, scene, view, envView, ledTimeline, radarChoice = null, vikMode = () => false, rateHz = 30 }) {
   const THREE = AFRAME.THREE;
   const session = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
   let ws = null;
@@ -66,6 +66,7 @@ export function attachSpectatorSource({ core, scene, view, envView, ledTimeline,
   // ---------- mode de l'agent, état de VIK, bande LED ----------
   core.bus.on('profile.agent.changed', (e) => record({ t: 'agentMode', mode: e.payload.agentMode }));
   core.bus.on('led.mode', (e) => record({ t: 'ledMode', mode: e.payload.mode }));
+  core.bus.on('led.sound', () => sendSettings()); // variante du son du radar : l'écran spectateur la reprend
   if (view?.showExternal) {
     const showExternal = view.showExternal.bind(view);
     view.showExternal = (ext) => {
@@ -82,7 +83,7 @@ export function attachSpectatorSource({ core, scene, view, envView, ledTimeline,
 
   // ---------- calage de la vidéo 360° (réglé dans le casque, mémorisé sur l'appareil) ----------
   function sendSettings() {
-    if (envView?.projection) send({ t: 'settings', projection: envView.projection });
+    if (envView?.projection) send({ t: 'settings', projection: envView.projection, radar: radarChoice?.key ?? null });
   }
   setInterval(sendSettings, 3000);
 

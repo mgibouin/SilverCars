@@ -4,7 +4,7 @@
 
 const MODE_LABELS = { discreet: 'Discret', standard: 'Standard', explanatory: 'Explicatif' };
 
-export function attachLabPanel({ core, content, keymap, ledTimeline = null, ledSound = null }) {
+export function attachLabPanel({ core, content, keymap, ledTimeline = null, ledSound = null, radarChoice = null }) {
   const { bus, scenario, agent, controls, profile, logger } = core;
   const { texts } = content;
   const $ = (id) => document.getElementById(id);
@@ -60,6 +60,16 @@ export function attachLabPanel({ core, content, keymap, ledTimeline = null, ledS
     const showSound = () => { soundBtn.textContent = ledSound?.enabled ? 'Son : activé' : 'Son : coupé'; soundBtn.classList.toggle('on', !!ledSound?.enabled); };
     soundBtn.addEventListener('click', () => { ledSound?.unlock(); ledSound?.setEnabled(!ledSound.enabled); showSound(); });
     showSound();
+  }
+
+  // Son du radar : variante au choix (même tonalité), écoute immédiate au changement.
+  const radarSel = $('radar-variant');
+  if (radarSel && radarChoice) {
+    for (const [k, v] of Object.entries(content.ledSound.variants)) radarSel.append(new Option(v.label, k));
+    radarSel.value = radarChoice.key;
+    radarSel.addEventListener('change', () => { ledSound?.unlock(); radarChoice.set(radarSel.value); ledSound?.preview('GRAVE', 3); });
+    $('radar-preview')?.addEventListener('click', () => { ledSound?.unlock(); ledSound?.preview(radarSel.dataset.level ?? 'GRAVE', 3); });
+    for (const b of document.querySelectorAll('[data-radar-level]')) b.addEventListener('click', () => { ledSound?.unlock(); ledSound?.preview(b.dataset.radarLevel, 3); });
   }
 
   // ---------- boutons ----------
