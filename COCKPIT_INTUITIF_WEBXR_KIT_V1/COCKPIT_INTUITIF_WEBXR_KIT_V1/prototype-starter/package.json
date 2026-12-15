@@ -20,6 +20,7 @@
     "inventory": "node tools/build-inventory.mjs",
     "speed": "node tools/build-speed.mjs",
     "steering": "node tools/build-steering.mjs",
+    "sounds": "node tools/build-sounds.mjs",
     "fake-vik": "node tools/fake-vik.mjs"
   },
   "dependencies": {}

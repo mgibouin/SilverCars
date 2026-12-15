@@ -172,3 +172,24 @@ test('son : s’intensifie avec la gravité, vient du côté du danger, se tait 
   s.update('left', 'GRAVE'); s.setEnabled(false);
   assert.equal(s.playing, false, 'son coupé au panneau');
 });
+
+test('son de la bande avec le ping radar de l’équipe : plus rapide, plus aigu et plus fort avec la gravité, du côté du danger', () => {
+  const played = [];
+  const ctx = {
+    state: 'running', currentTime: 0, destination: {},
+    createBufferSource: () => { const s = { playbackRate: { value: 1 }, connect() {}, start() { played.push(s); } }; return s; },
+    createGain: () => { const g = { gain: { value: 1 }, connect() {} }; played.gain = g; return g; },
+    createStereoPanner: () => ({ pan: { value: 0 }, connect() {} }),
+  };
+  const gains = [];
+  const origGain = ctx.createGain;
+  ctx.createGain = () => { const g = origGain(); gains.push(g); return g; };
+  let every = null;
+  const timers = { setInterval: (f, ms) => { every = ms; return 1; }, clearInterval: () => {} };
+  const s = createLedSound({ alerts: LED_ALERTS, pan: LED_GLIDE.pan, makeContext: () => ctx, timers, sample: { buffer: { duration: 0.6 } } });
+  s.update('left', 'ATTENTION');
+  const slow = { every, rate: played.at(-1).playbackRate.value, gain: gains.at(-1).gain.value };
+  s.update('left', 'TRES_GRAVE');
+  assert.ok(every < slow.every && played.at(-1).playbackRate.value > slow.rate && gains.at(-1).gain.value > slow.gain);
+  assert.equal(played.length, 2, 'ping de l’échantillon (aucun oscillateur)');
+});

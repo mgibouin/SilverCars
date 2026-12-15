@@ -15,6 +15,8 @@ import { createEnvironment } from './environment.js';
 // Actions du conducteur : bloquées pendant une pause (H04). « Stop » reste toujours possible.
 const DRIVER_ACTIONS = new Set(['agent.button', 'agent.submit', 'agent.choose', 'agent.repeat', 'agent.explain', 'control.press', 'control.focus']);
 const VIK_ROUTED = { 'agent.button': 'mic', 'agent.stop': 'interrupt', 'agent.choose': 'choose', 'agent.submit': 'text' };
+// Commandes qui restent actives quand le prototype est en pause : levier (reprise), Start & Stop (retour au début).
+const PAUSE_CONTROLS = new Set(['CTRL_GEAR_SELECTOR', 'CTRL_START_STOP']);
 const DEBOUNCED_ACTIONS = new Set(['agent.button', 'agent.choose', 'agent.repeat', 'agent.explain', 'control.press']);
 
 export function createCore({ data, content, env }) {
@@ -32,7 +34,12 @@ export function createCore({ data, content, env }) {
   bus.setErrorHandler((err, evt) => scenario.fail(err, evt));
   // Environnement 360° : abonné après le scénario (il suit scenario.start / paused / resumed / reset).
   // Démarrage du véhicule (Start & Stop, levier de vitesse) : abonné avant l'environnement, qui le suit.
-  const drive = createDrive({ bus });
+  // Pendant le trajet, le levier met le prototype en pause (et le reprend) ; Start & Stop revient au début.
+  const drive = createDrive({ bus, pause: {
+    toggle: () => scenario.togglePause({ source: 'user', reason: 'gear_selector' }),
+    resume: () => scenario.resume({ source: 'user' }),
+    isPaused: () => scenario.state === 'PAUSED',
+  } });
   const environment = createEnvironment({ bus, plan: content.environment, scheduler });
 
   // T15 : un double appui rapide sur la même cible ne compte qu'une fois.
@@ -63,7 +70,8 @@ export function createCore({ data, content, env }) {
 
   function actInner(action, args, { at }) {
     const source = args.source ?? 'user';
-    if (DRIVER_ACTIONS.has(action) && !scenario.acceptsDriverInput()) {
+    const pauseControl = action === 'control.press' && scenario.state === 'PAUSED' && PAUSE_CONTROLS.has(args.target);
+    if (DRIVER_ACTIONS.has(action) && !scenario.acceptsDriverInput() && !pauseControl) {
       if (action !== 'control.focus') bus.emit('input.ignored', { action, reason: `scenario_${scenario.state.toLowerCase()}` }, 'system');
       return false;
     }

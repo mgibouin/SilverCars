@@ -200,6 +200,10 @@ export const MODEL_PROFILES = {
         mesh: 'HUD_SURFACE', textureWidth: 1200, rect: [905, 128, 220, 140],
         digits: { box: [925, 138, 176, 124], height: 111, cx: 1010.5, baseline: 255, color: '#FFFFFF', weight: 300, transparent: true },
       },
+      // P R N D (y 798–909) : au parking, P encadré et blanc, D gris comme R et N ; en marche avant, l'image d'origine
+      // (D encadré). Les formes viennent de l'image : cadre turquoise du D déplacé, lettres recolorées.
+      gear: { mesh: 'SCREEN_MAIN', textureWidth: 8000, rect: [550, 790, 730, 128], dBox: [1128, 794, 148, 120], dGlyph: [1156, 808, 96, 84],
+        pGlyph: [604, 815, 52, 74], pCenter: 629.5, dCenter: 1201.5, bg: [17, 20, 23], dim: [77, 88, 96] },
       driveLabel: { mesh: 'SCREEN_MAIN', textureWidth: 8000, rect: [1586, 776, 544, 150], text: 'DRIVE', color: '#78D2BE', capHeight: 58, weight: 600, spacing: 0.22, cx: 1873, cy: 853 },
       family: "Inter, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
       minIntervalMs: 400, // compteur : au plus 2,5 retouches par seconde (texture 8000 px : coût GPU en casque)
@@ -680,6 +684,11 @@ void main() {`)
         emit(driveTT, spec.gear.color, state === 'drive' ? spec.gear.intensity : 0);
       },
       get state() { return current; },
+      /** Voyants P / D du sélecteur (console) : 'P' | 'D'. */
+      setGearTT(letter) {
+        emit(park, spec.gear.color, letter === 'P' ? spec.gear.intensity : 0);
+        emit(driveTT, spec.gear.color, letter === 'D' ? spec.gear.intensity : 0);
+      },
       /** Flèche du clignotant au combiné : side 'left' | 'right', lit = phase allumée du battement. */
       setArrow(side, lit) { uniforms.ciBlinkOn.value[side === 'left' ? 0 : 1] = lit ? 1 : 0; },
       get arrows() { return { left: uniforms.ciBlinkOn.value[0] === 1, right: uniforms.ciBlinkOn.value[1] === 1 }; },
@@ -937,6 +946,52 @@ void main() {`)
     }, wait);
   }
   if (speedPainter || hudPainter) { speedShown = 0; paintSpeed(0); } // à l'arrêt au chargement (la texture montre « 50 »)
+  // P R N D : P actif au parking, D actif en marche avant (profile.dash.gear).
+  const gearPainter = dash?.gear ? texturePainter(dash.gear) : null;
+  let gearShown = 'D'; // l'image d'origine montre D
+  function setGearLetter(letter) {
+    if (!gearPainter || letter === gearShown) return;
+    gearShown = letter;
+    const G = dash.gear;
+    const [rx, ry] = G.rect;
+    gearPainter.paint((g, L) => {
+      if (letter === 'D') return; // pixels d'origine
+      const src = L.base.getContext('2d', { willReadFrequently: true });
+      const bgL = (G.bg[0] + G.bg[1] + G.bg[2]) / 3;
+      // couche colorée à partir d'un masque relevé dans l'image : alpha(r,g,b) → couleur unie
+      const layer = ([x, y, w, h], alphaOf, color) => {
+        const im = src.getImageData(x - rx, y - ry, w, h);
+        for (let i = 0; i < im.data.length; i += 4) {
+          const a = alphaOf(im.data[i], im.data[i + 1], im.data[i + 2]);
+          im.data[i] = color ? color[0] : im.data[i]; im.data[i + 1] = color ? color[1] : im.data[i + 1]; im.data[i + 2] = color ? color[2] : im.data[i + 2];
+          im.data[i + 3] = Math.round(Math.max(0, Math.min(1, a)) * 255);
+        }
+        const c = document.createElement('canvas'); c.width = w; c.height = h;
+        c.getContext('2d').putImageData(im, 0, 0);
+        return c;
+      };
+      const frame = layer(G.dBox, (r, gg) => (gg - r - 20) / 60, null);                                  // cadre turquoise
+      const dDim = layer(G.dGlyph, (r, gg, b) => (Math.min(r, gg, b) - 40) / 200, G.dim);                  // D (blanc → gris)
+      const dimL = (G.dim[0] + G.dim[1] + G.dim[2]) / 3;
+      const pWhite = layer(G.pGlyph, (r, gg, b) => ((r + gg + b) / 3 - bgL) / (dimL - bgL), [255, 255, 255]); // P (gris → blanc)
+      g.fillStyle = `rgb(${G.bg.join(',')})`;
+      g.fillRect(...G.dBox);
+      g.drawImage(dDim, G.dGlyph[0], G.dGlyph[1]);
+      g.fillRect(...G.pGlyph);
+      g.drawImage(pWhite, G.pGlyph[0], G.pGlyph[1]);
+      g.drawImage(frame, G.dBox[0] + Math.round(G.pCenter - G.dCenter), G.dBox[1]);
+    });
+  }
+  setGearLetter('P'); // au chargement : voiture au parking
+  let pausedGear = false;
+  /** P ou D selon le démarrage et la pause (combiné, inscription DRIVE, voyants du sélecteur). */
+  function applyGear() {
+    const d = power?.state === 'drive' && !pausedGear;
+    setGearLetter(d ? 'D' : 'P');
+    setDriveLabel(d);
+    if (power?.state) power.setGearTT(d ? 'D' : 'P');
+  }
+
   let driveShown = false;
   function setDriveLabel(on) {
     if (!drivePainter || on === driveShown) return;
@@ -1100,7 +1155,12 @@ void main() {`)
     /** Nombre de retouches permanentes appliquées à l'image de l'écran (panneau Détection…). */
     screenPatched,
     /** Écrans selon le démarrage du véhicule : 'off' | 'started' | 'drive' (src/drive.js). */
-    setPower: (state) => { power?.set(state); setDriveLabel(state === 'drive'); live?.setPower(state); },
+    setPower: (state) => { power?.set(state); applyGear(); live?.setPower(state); },
+    /** Pause du trajet (levier) : P au combiné et au sélecteur, sans « DRIVE » ; à la reprise, D. */
+    setPaused(on) { pausedGear = Boolean(on); applyGear(); },
+    get gearLetter() { return gearPainter ? gearShown : null; },
+    /** Diagnostic : image de la zone P R N D telle qu'elle est copiée dans l'écran (data URL). */
+    gearImage: () => gearPainter?.layers.at(-1).work.toDataURL('image/png') ?? null,
     /** Écran central vivant : GPS (nav : src/navigation.js) et Détection 360° (src/detection.js), surlignage LED. */
     setLive({ nav, detection, highlight }) {
       let drawn = false;

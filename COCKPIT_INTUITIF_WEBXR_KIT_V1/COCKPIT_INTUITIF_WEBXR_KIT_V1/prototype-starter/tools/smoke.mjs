@@ -302,6 +302,7 @@ try {
   await clickOn('CTRL_START_STOP');
   await sleep(300);
   ps = await powerState();
+  check('Avant le levier : P actif au combiné (et non D)', await evaluate('window.__cockpitModel.gearLetter') === 'P', String(await evaluate('window.__cockpitModel.gearLetter')));
   check('Clic sur Start & Stop : voiture démarrée, écran central allumé sans itinéraire (cartes GPS et trajet masquées), image fixe',
     ps.drive === 'started' && !ps.masks.screensOff && ps.masks.centerRoute && ps.masks.clusterRoute && !ps.hud && ps.env === 'still', JSON.stringify(ps.masks));
   await sleep(300);
@@ -309,6 +310,8 @@ try {
     (await evaluate('window.__car?.sounds.played ?? []')).includes('start'), JSON.stringify(await evaluate('window.__car?.sounds.played')));
   await aimAt(null);
   await look(0, -18, '01h-demarree-sans-itineraire.png');
+  const prnd = await evaluate('window.__cockpitModel.gearImage()');
+  if (prnd) await writeFile(path.join(OUT, '01h2-combine-P-avant-levier.png'), Buffer.from(prnd.split(',')[1], 'base64'));
   await aimAt('CTRL_GEAR_SELECTOR'); await sleep(300);
   await clickOn('CTRL_GEAR_SELECTOR');
   const t0 = Date.now();
@@ -318,8 +321,8 @@ try {
     ps.drive === 'drive' && ps.power === 'drive' && !Object.values(ps.masks).some(Boolean) && ps.hud && ps.gearD && !ps.gearP && ps.env === 'still' && ps.video < 0.1,
     `vidéo à ${ps.video.toFixed(2)} s après 1,5 s`);
   const dash = await evaluate(`({ label: window.__cockpitModel.driveLabel, speed: window.__cockpitModel.speedShown, played: window.__car.sounds.played })`);
-  check('Levier sur D : son de passage en marche avant, « DRIVE » sous la flèche du combiné, 0 km/h pendant l’arrêt',
-    dash.played.includes('drive') && dash.label === true && dash.speed === 0, JSON.stringify(dash));
+  check('Levier sur D : son de passage en marche avant, « DRIVE » sous la flèche du combiné, D actif, 0 km/h pendant l’arrêt',
+    dash.played.includes('drive') && dash.label === true && dash.speed === 0 && await evaluate('window.__cockpitModel.gearLetter') === 'D', JSON.stringify(dash));
   await waitFor(`window.__cockpit.environment.status === 'playing' && document.getElementById('ENV_VIDEO').currentTime > 0.3`, 'la vidéo roule', 15000).catch(() => null);
   const rolled = (Date.now() - t0) / 1000;
   ps = await powerState();
@@ -399,6 +402,22 @@ try {
     await sleep(900);
     await closeUp('SCREEN_MAIN@0.806,0.36', 0.42, file);
   }
+  // Pendant le trajet : le levier met en pause (prototype + vidéo), nouvel appui → reprise.
+  await evaluate(`document.getElementById('ENV_VIDEO').currentTime = 45`);
+  await sleep(800);
+  await evaluate(`${C}.act('control.press', { target: 'CTRL_GEAR_SELECTOR', device: 'mouse' })`);
+  await sleep(800);
+  const p1 = await evaluate(`({ s: ${C}.scenario.state, paused: document.getElementById('ENV_VIDEO').paused, t: document.getElementById('ENV_VIDEO').currentTime, drive: ${C}.drive.state,
+    gear: window.__cockpitModel.gearLetter, driveLabel: window.__cockpitModel.driveLabel })`);
+  await sleep(1000);
+  const t2 = await evaluate(`document.getElementById('ENV_VIDEO').currentTime`);
+  check('Levier pendant le trajet : pause du prototype et de la vidéo (image figée), combiné sur P, sans « DRIVE »',
+    p1.s === 'PAUSED' && p1.paused && Math.abs(t2 - p1.t) < 0.05 && p1.drive === 'drive' && p1.gear === 'P' && p1.driveLabel === false, JSON.stringify(p1));
+  await sleep(400);
+  await evaluate(`${C}.act('control.press', { target: 'CTRL_GEAR_SELECTOR', device: 'mouse' })`);
+  await sleep(1000);
+  const p2 = await evaluate(`({ s: ${C}.scenario.state, paused: document.getElementById('ENV_VIDEO').paused, gear: window.__cockpitModel.gearLetter, driveLabel: window.__cockpitModel.driveLabel })`);
+  check('Nouvel appui sur le levier : reprise, combiné sur D avec « DRIVE »', p2.s !== 'PAUSED' && !p2.paused && p2.gear === 'D' && p2.driveLabel === true, JSON.stringify(p2));
   // Contrôle visuel de l'axe : volant figé à +90° (droite), vu depuis la place conducteur.
   await evaluate(`window.__cockpitModel.setSteering(90)`);
   await look(0, -30, '01q-volant-90-droite.png');
@@ -426,8 +445,14 @@ try {
   lv = await ledAt(65);
   check('Vidéo à 65 s (voiture devant qui pile) : centre, très grave', lv.direction === 'center' && lv.level === 'TRES_GRAVE', `${lv.direction} ${lv.level}`);
   await look(0, -14, '01k-led-video-freinage-devant.png');
-  const snd = await evaluate(`({ playing: window.__ledSound?.playing, beeps: window.__ledSound?.beeps })`);
-  check('Son de la bande pendant le danger (bips synthétisés, côté gauche)', snd.playing && snd.beeps > 0, JSON.stringify(snd));
+  const snd = await evaluate(`({ playing: window.__ledSound?.playing, beeps: window.__ledSound?.beeps,
+    radar: window.__car.samples.radar.buffer?.duration ?? window.__car.samples.radar.error ?? null,
+    clic: window.__car.samples.indicator.buffer?.duration ?? window.__car.samples.indicator.error ?? null,
+    // amplitude crête des sons décodés (un fichier muet ne doit pas passer inaperçu)
+    peaks: ['radar', 'indicator'].map((k) => { const b = window.__car.samples[k].buffer; if (!b) return 0; const d = b.getChannelData(0); let m = 0; for (let i = 0; i < d.length; i++) m = Math.max(m, Math.abs(d[i])); return Math.round(m * 100) / 100; }),
+    ctx: window.__car.samples.radar.buffer ? 'ok' : 'none' })`);
+  check('Sons de l’équipe chargés et audibles (ping radar, clic du clignotant : crête > 0,3) ; ping de la bande pendant le danger',
+    snd.playing && snd.beeps > 0 && snd.radar > 0.3 && snd.clic > 0.2 && snd.peaks.every((p) => p > 0.3), JSON.stringify(snd));
   lv = await ledAt(42);
   const rest = await evaluate(`(() => { const m = document.getElementById('COCKPIT_MODEL').object3D;
     const names = [...Array(6)].map((_, i) => 'LEDSTRIP_SIDE_L_0' + (i + 1)).concat([...Array(16)].map((_, i) => 'LEDSTRIP_SEG_' + String(i + 1).padStart(2, '0')), [...Array(6)].map((_, i) => 'LEDSTRIP_SIDE_R_0' + (i + 1)));

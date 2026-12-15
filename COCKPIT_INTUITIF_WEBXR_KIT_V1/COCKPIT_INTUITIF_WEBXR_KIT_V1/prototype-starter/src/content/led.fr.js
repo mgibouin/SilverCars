@@ -7,13 +7,14 @@
 //
 //   color     : couleur de la LED
 //   intensity : force d'émission (au-delà de ≈ 1,5, le rendu fait virer les couleurs vers le blanc ou le rose)
-//   sound     : bip synthétisé (aucun fichier) — il s'intensifie avec la gravité :
-//               hz = hauteur, perS = bips par seconde, gain = volume (0–1), ms = durée d'un bip
+//   sound     : ping radar de l'équipe (LED_SOUND.sample) — il s'intensifie avec la gravité :
+//               perS = pings par seconde, rate = hauteur (1 = celle du fichier), sampleGain = volume du ping ;
+//               hz / gain / ms : bip synthétisé de repli (fichier absent)
 
 export const LED_ALERTS = {
-  ATTENTION: { label: 'Attention', color: '#FFC21A', intensity: 1.2, sound: { hz: 660, perS: 1.2, gain: 0.10, ms: 90 } },   // jaune
-  GRAVE: { label: 'Grave', color: '#FF6A00', intensity: 1.3, sound: { hz: 880, perS: 3, gain: 0.18, ms: 80 } },           // orange
-  TRES_GRAVE: { label: 'Très grave', color: '#FF1408', intensity: 1.4, sound: { hz: 1175, perS: 6.5, gain: 0.28, ms: 60 } }, // rouge
+  ATTENTION: { label: 'Attention', color: '#FFC21A', intensity: 1.2, sound: { perS: 0.5, rate: 1, sampleGain: 0.6, hz: 660, gain: 0.10, ms: 90 } },      // jaune
+  GRAVE: { label: 'Grave', color: '#FF6A00', intensity: 1.3, sound: { perS: 2, rate: 1, sampleGain: 0.8, hz: 880, gain: 0.18, ms: 80 } },          // orange
+  TRES_GRAVE: { label: 'Très grave', color: '#FF1408', intensity: 1.4, sound: { perS: 4, rate: 1.12, sampleGain: 1.15, hz: 1175, gain: 0.28, ms: 60 } }, // rouge : plus fort, à peine plus aigu
 };
 
 // Repère lumineux (demande de l'équipe, 14/12/2026) : un point toujours allumé au centre quand la voiture est démarrée
@@ -24,6 +25,12 @@ export const LED_ALERTS = {
 //   colorMs: durée du fondu de couleur entre deux niveaux
 //   pan    : position du son dans l'espace selon la zone (−1 = tout à gauche, +1 = tout à droite)
 //   glow   : halo lumineux autour des LED allumées
+// Fichier du ping : « bruit radar usagers.mp3 » de l'équipe, retravaillé (15/12/2026, npm run sounds → tools/build-sounds.mjs) :
+// plus grave (≈ 195 Hz), octave discrète pour les petits haut-parleurs du casque, attaque douce, traîne courte.
+// Rythme volontairement sobre (retour de l'équipe : le ping lassait) : Attention = un ping toutes les 2 s ; Grave = 2/s ;
+// Très grave = 4/s, plus fort et à peine plus aigu (≈ 218 Hz, toujours plus grave que le fichier d'origine).
+export const LED_SOUND = { sample: 'assets/sounds/radar-ping.mp3' };
+
 export const LED_GLIDE = {
   rest: { color: '#22E39A', intensity: 1.3, width: 2 }, // vert-turquoise « tout va bien » (distinct du bleu de VIK et des alertes)
   glideMs: 250,

@@ -54,3 +54,49 @@ test('reset pendant les 5 s : aucune lecture ensuite, aucun minuteur restant', (
   assert.ok(!envCommands().includes('play'));
   assert.equal(core.scheduler.pending, 0);
 });
+
+test('pendant le trajet : le levier met le prototype et la vidéo en pause, puis reprend ; les autres commandes attendent', () => {
+  const { core, env, press, envCommands } = setup();
+  press(START);
+  press(GEAR);
+  env.advance(5000);
+  assert.equal(core.environment.status, 'playing');
+  press(GEAR);
+  assert.equal(core.scenario.state, 'PAUSED', 'pause');
+  assert.equal(envCommands().at(-1), 'pause');
+  assert.equal(core.drive.state, 'drive', 'toujours en marche avant');
+  assert.equal(core.act('control.press', { target: 'FOG_LIGHT_BUTTON', device: 'test' }), false, 'autre commande : en attente');
+  env.advance(400);
+  press(GEAR);
+  assert.notEqual(core.scenario.state, 'PAUSED', 'reprise');
+  assert.equal(envCommands().at(-1), 'resume');
+});
+
+test('pause pendant les 5 s immobiles : le départ attend la reprise', () => {
+  const { core, env, press, envCommands } = setup();
+  press(START);
+  press(GEAR);
+  env.advance(1000);
+  press(GEAR); // pause pendant l'arrêt
+  env.advance(10000);
+  assert.ok(!envCommands().includes('play'), 'toujours immobile en pause');
+  press(GEAR); // reprise
+  env.advance(5000);
+  assert.ok(envCommands().includes('play'));
+});
+
+test('Start & Stop pendant la pause : retour au début (voiture éteinte, image fixe, pause levée)', () => {
+  const { core, env, press, envCommands } = setup();
+  press(START);
+  press(GEAR);
+  env.advance(5000);
+  press(GEAR);
+  assert.equal(core.scenario.state, 'PAUSED');
+  press(START);
+  assert.equal(core.drive.state, 'off');
+  assert.notEqual(core.scenario.state, 'PAUSED');
+  assert.equal(envCommands().at(-1), 'still', 'image fixe, la vidéo ne repart pas');
+  press(START);
+  press(GEAR);
+  assert.equal(core.drive.state, 'drive', 'on peut repartir du début');
+});

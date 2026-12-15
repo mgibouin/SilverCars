@@ -13,7 +13,7 @@ import { createCore } from './core.js';
 import { createLedView, meshSegment } from './led.js';
 import { buildLedPlan, createLedTimeline } from './ledTimeline.js';
 import { createLedSound } from './ledSound.js';
-import { createCarSounds, createAudioContextProvider } from './carSounds.js';
+import { createCarSounds, createAudioContextProvider, loadSample } from './carSounds.js';
 import { createSpeedometer } from './speed.js';
 import { createSteeringPlayer } from './steering.js';
 import { navAt, formatDistance } from './navigation.js';
@@ -66,10 +66,12 @@ async function boot() {
   // Son de la bande : suit la zone allumée (vidéo ou manuel) ; autorisé au premier geste (clic, casque, commande).
   // Un seul contexte audio (bande LED + sons du véhicule).
   const audio = createAudioContextProvider();
-  const ledSound = createLedSound({ alerts: CONTENT.ledAlerts, pan: CONTENT.ledGlide.pan, makeContext: audio });
+  // Sons de l'équipe (assets/sounds/) : ping radar de la bande LED, clic du clignotant ; repli synthétisé sinon.
+  const samples = { radar: loadSample(audio, CONTENT.ledSound?.sample), indicator: loadSample(audio, CONTENT.carSounds.indicatorSample) };
+  const ledSound = createLedSound({ alerts: CONTENT.ledAlerts, pan: CONTENT.ledGlide.pan, makeContext: audio, sample: samples.radar });
   // Sons du véhicule : mise sous tension (Start & Stop), passage en D (levier). src/carSounds.js, src/content/car.fr.js.
   let viewerRef = null; // vue spectateur : pas de sons pendant le rattrapage d'une séance en cours
-  const carSounds = createCarSounds({ getContext: audio, settings: CONTENT.carSounds, muted: () => Boolean(viewerRef?.catchingUp) });
+  const carSounds = createCarSounds({ getContext: audio, settings: CONTENT.carSounds, muted: () => Boolean(viewerRef?.catchingUp), samples });
   core.bus.on('drive.state', (e) => {
     if (e.payload.state === 'started' && e.payload.from === 'off') carSounds.start();
     else if (e.payload.state === 'drive') carSounds.drive();
@@ -125,9 +127,24 @@ async function boot() {
   scene.setAttribute('ci-frame-tick', '');
   scene.components['ci-frame-tick'].fn = () => steering.tick();
   core.bus.on('led.rendered', (e) => ledSound.update(e.payload.direction, e.payload.level));
-  core.bus.on('control.press', () => ledSound.unlock());
-  window.addEventListener('pointerdown', () => ledSound.unlock());
-  scene.addEventListener('enter-vr', () => ledSound.unlock());
+  core.bus.on('scenario.paused', () => ledSound.setPaused(true));   // levier en plein trajet : pause
+  // Pause au levier : le combiné et le sélecteur passent sur P ; à la reprise, D (src/ui/cockpitModel.js > setPaused).
+  core.bus.on('scenario.paused', () => modelApi?.setPaused?.(true));
+  core.bus.on('scenario.resumed', () => modelApi?.setPaused?.(false));
+  core.bus.on('scenario.reset', () => modelApi?.setPaused?.(false));
+  core.bus.on('scenario.resumed', () => ledSound.setPaused(false));
+  core.bus.on('scenario.reset', () => ledSound.setPaused(false));
+  // Le navigateur n'autorise le son qu'après un geste. Dans le casque, les appuis des manettes passent par la session
+  // WebXR (select / squeeze), pas par la page : on débloque aussi le son sur ces gestes-là.
+  const unlockAudio = () => { const c = audio(); if (c && c.state !== 'running') c.resume?.().catch?.(() => {}); ledSound.unlock(); };
+  core.bus.on('control.press', unlockAudio);
+  for (const type of ['pointerdown', 'keydown', 'touchend']) window.addEventListener(type, unlockAudio, { capture: true });
+  scene.addEventListener('enter-vr', unlockAudio);
+  scene.renderer.xr.addEventListener('sessionstart', () => {
+    const session = scene.renderer.xr.getSession();
+    for (const type of ['selectstart', 'select', 'squeezestart']) session?.addEventListener(type, unlockAudio);
+    unlockAudio();
+  });
   const ledTimeline = createLedTimeline({
     bus: core.bus,
     plan: buildLedPlan(CONTENT.ledTimeline.alerts, { ...CONTENT.ledTimeline, speed: CONTENT.speed }),
@@ -172,7 +189,7 @@ async function boot() {
   if (spectator) {
     const viewer = attachSpectatorViewer({ core, scene, view, envView, ledTimeline, ledSound, content: CONTENT, params });
     viewerRef = viewer;
-    if (params.has('debug')) Object.assign(window, { __spectator: viewer, __ledTimeline: ledTimeline, __ledSound: ledSound, __car: { sounds: carSounds, speedometer, steering } });
+    if (params.has('debug')) Object.assign(window, { __spectator: viewer, __ledTimeline: ledTimeline, __ledSound: ledSound, __car: { sounds: carSounds, speedometer, steering, samples } });
     document.body.dataset.ready = 'true';
   } else {
     // Diffusion vers la vue spectateur (désactivable : ?diffusion=off). La pose n'est envoyée que si un écran regarde.
@@ -217,7 +234,7 @@ ${inventoryContext(CONTENT.contractControls)}` : '',
     } else {
       startVik().then((ctl) => { if (params.has('vik') || params.has('vics') || forced === 'vik') { ctl.setAuto(false); core.profile.setAgentMode('vik', 'researcher'); } });
     }
-    if (params.has('debug')) Object.assign(window, { __ledTimeline: ledTimeline, __ledSound: ledSound, __car: { sounds: carSounds, speedometer, steering } });
+    if (params.has('debug')) Object.assign(window, { __ledTimeline: ledTimeline, __ledSound: ledSound, __car: { sounds: carSounds, speedometer, steering, samples } });
     document.body.dataset.ready = 'true';
   }
 

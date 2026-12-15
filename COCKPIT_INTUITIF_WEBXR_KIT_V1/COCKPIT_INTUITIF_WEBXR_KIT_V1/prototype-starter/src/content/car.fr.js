@@ -2,7 +2,9 @@
 //   enabled : sons activés · volume : 0 à 1 (multiplie tous les sons du véhicule)
 //   indicatorVolume : volume du « tic-tac » des clignotants (0 à 1)
 //   reminderVolume : volume du rappel « mettez votre clignotant »
-export const CAR_SOUNDS = { enabled: true, volume: 1, indicatorVolume: 0.8, reminderVolume: 0.9 };
+//   indicatorSample : clic du clignotant (extrait de « bruit clignotant », fourni par l'équipe le 15/12/2026) ; null =
+//                     « tic-tac » synthétisé
+export const CAR_SOUNDS = { enabled: true, volume: 1, indicatorVolume: 0.8, reminderVolume: 0.9, indicatorSample: 'assets/sounds/clignotant-tic.mp3' };
 
 // Clignotant à mettre SOI-MÊME (décision de l'équipe, 15/12/2026) : dans UNE situation de la vidéo, le clignotant ne
 // part pas tout seul. Situation choisie : 68 s, la voiture est arrêtée derrière un véhicule qui a pilé (≈ 4,3 s immobile)

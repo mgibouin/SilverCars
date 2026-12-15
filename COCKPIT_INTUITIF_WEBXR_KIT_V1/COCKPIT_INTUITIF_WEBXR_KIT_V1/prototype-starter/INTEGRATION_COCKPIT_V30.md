@@ -187,6 +187,37 @@ Bilan : 12 situations. Ce sont des piétons qui traversent ou marchent sur la ch
 
 Les réglages se trouvent dans `src/content/led.fr.js` : couleurs, intensités, sons, repère, vitesse de glissement, panoramique.
 
+## Levier de vitesse : P au parking, pause pendant le trajet (demande de l'équipe, 15/12/2026)
+- **Combiné, P R N D.** Tant que le levier n'a pas été actionné (voiture éteinte ou démarrée au parking), c'est **P** qui est encadré et blanc, et D est gris comme R et N. En marche avant, on retrouve l'image d'origine, avec D encadré. Les formes viennent de l'image d'origine : le cadre turquoise du D est déplacé, les lettres sont recolorées.
+- **Levier pendant le trajet = pause.** Le prototype et la vidéo se figent : vidéo, volant, clignotant, vitesse, bande LED, et le ping de la bande se tait. Le combiné et le voyant du sélecteur passent sur **P**, sans l'inscription « DRIVE ». Un nouvel appui sur le levier fait reprendre et repasse en **D**. Pendant les 5 s d'arrêt du départ, la pause retient aussi le départ.
+- **Start & Stop = retour au début,** même en pause : voiture éteinte, image fixe, pause levée. On redémarre ensuite par Start & Stop, puis le levier.
+- **Pendant la pause,** seules ces deux commandes répondent ; les autres attendent la reprise.
+- **Clignotant à mettre soi-même :** si la vidéo attendait la manette quand on a mis en pause, elle continue d'attendre après la reprise.
+- **Écran spectateur :** il affiche « ⏸ Pause ».
+
+## Sons fournis par l'équipe (15/12/2026)
+Les deux fichiers déposés à la racine du dépôt sont des boucles de 20 s, à 90 battements par minute :
+- `bruit clignotant` : un clic de relais par battement ;
+- `bruit radar usagers.mp3` : un ping de sonar grave, qui s'éteint en 0,35 s.
+
+Le prototype n'en garde qu'**un seul exemplaire chacun**, fabriqué par `npm run sounds` (`tools/build-sounds.mjs`, à partir des fichiers de la racine) :
+- **Clic du clignotant** (`assets/sounds/clignotant-tic.mp3`) : extrait tel quel et rendu plus fort. Il est joué à chaque allumage de la flèche, pour tous les clignotants, y compris celui à mettre soi-même. Réglage : `CAR_SOUNDS.indicatorSample` dans `src/content/car.fr.js`.
+- **Ping de la bande LED** (`assets/sounds/radar-ping.mp3`) : il a été **retravaillé à la demande de l'équipe**, qui le trouvait lassant :
+  - plus grave, à environ 195 Hz au lieu de 260 Hz ;
+  - la même note une octave au-dessus, très en retrait, pour que les petits haut-parleurs du casque restituent la note grave ;
+  - attaque adoucie et traîne raccourcie à 0,45 s ;
+  - rythme sobre selon la gravité, et placement à gauche ou à droite selon le danger.
+
+  Réglages : `LED_ALERTS[…].sound` et `LED_SOUND` dans `src/content/led.fr.js` ; hauteur, octave et durée du ping dans `RADAR` (`tools/build-sounds.mjs`).
+
+| Niveau | Pings | Hauteur (`rate`) | Volume |
+|---|---|---|---|
+| Attention | 1 toutes les 2 s | ≈ 195 Hz (× 1) | 0,6 |
+| Grave | 2 par seconde | ≈ 195 Hz (× 1) | 0,8 |
+| Très grave | 4 par seconde | ≈ 218 Hz (× 1,12) | 1,15 |
+
+Si un fichier ne se charge pas, le son synthétisé d'avant prend le relais. Un limiteur sur la sortie de la bande évite que les pings rapprochés du niveau rouge saturent.
+
 ## Écran central vivant : GPS et Détection 360° (demande de l'équipe, 15/12/2026)
 
 L'interface reste **celle de l'écran du modèle**. Chaque bloc est redessiné à partir des pixels d'origine de `screen_continu_v29.png`, puis affiché sur une fine surface posée exactement sur l'écran. Cette surface utilise le même matériau, donc les mêmes reflets et la même intensité, et l'étalonnage du casque s'y applique.

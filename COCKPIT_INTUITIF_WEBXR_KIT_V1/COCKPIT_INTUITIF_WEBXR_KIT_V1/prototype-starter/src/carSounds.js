@@ -7,7 +7,7 @@
 //   reminder(): rappel « mettez votre clignotant » (clignotant à mettre soi-même)
 // Réglages : src/content/car.fr.js (CAR_SOUNDS).
 
-export function createCarSounds({ getContext, settings, muted = () => false }) {
+export function createCarSounds({ getContext, settings, muted = () => false, samples = {} }) {
   const played = []; // diagnostic : sons réellement joués
   async function ready() {
     if (muted() || !settings.enabled) return null;
@@ -95,6 +95,13 @@ export function createCarSounds({ getContext, settings, muted = () => false }) {
       if (!ctx) return false;
       const t = ctx.currentTime + 0.005;
       const bus = out(ctx, settings.indicatorVolume ?? 0.8);
+      // Fichier de l'équipe (« bruit clignotant » : un clic par battement) : joué à l'allumage du feu seulement.
+      if (samples.indicator?.buffer) {
+        if (lit) playSample(ctx, bus, samples.indicator.buffer, { at: t });
+        played.push(lit ? 'tic' : 'tac');
+        if (played.length > 50) played.splice(0, played.length - 50);
+        return true;
+      }
       noise(ctx, bus, { at: t, dur: 0.018, gain: lit ? 0.2 : 0.14, type: 'bandpass', freq: lit ? 2600 : 1700, q: 3 });
       tone(ctx, bus, { at: t, freq: lit ? 1900 : 1300, dur: 0.03, gain: 0.05, type: 'square', attack: 0.002 });
       played.push(lit ? 'tic' : 'tac');
@@ -139,4 +146,30 @@ export function createAudioContextProvider() {
     }
     return ctx;
   };
+}
+
+/** Échantillon sonore (fichier de l'équipe) décodé une fois ; null tant qu'il n'est pas prêt (repli : son synthétisé). */
+export function loadSample(getContext, url) {
+  const state = { buffer: null, error: null };
+  if (!url) return state;
+  const ctx = getContext();
+  if (!ctx?.decodeAudioData) return state;
+  fetch(url).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`HTTP ${r.status}`))))
+    .then((data) => new Promise((ok, ko) => ctx.decodeAudioData(data, ok, ko)))
+    .then((buffer) => { state.buffer = buffer; })
+    .catch((err) => { state.error = String(err?.message ?? err); console.warn('[son]', url, state.error); });
+  return state;
+}
+
+/** Joue un échantillon : volume, hauteur (playbackRate), position gauche/droite. */
+export function playSample(ctx, dest, buffer, { at = ctx.currentTime, gain = 1, rate = 1, pan = 0 } = {}) {
+  const src = ctx.createBufferSource();
+  src.buffer = buffer;
+  src.playbackRate.value = rate;
+  const g = ctx.createGain();
+  g.gain.value = gain;
+  src.connect(g);
+  if (pan && ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = pan; g.connect(p); p.connect(dest); } else g.connect(dest);
+  src.start(at);
+  return src;
 }

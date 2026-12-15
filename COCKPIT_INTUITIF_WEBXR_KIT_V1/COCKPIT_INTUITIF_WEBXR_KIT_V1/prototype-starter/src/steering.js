@@ -116,6 +116,8 @@ export function createSteeringPlayer({ bus, data, getTime, applyWheel = () => {}
   bus.on('environment.state', (e) => {
     const { status } = e.payload;
     playing = status === 'playing';
+    // La vidéo attend le clignotant : une reprise (fin d'une pause du prototype) ne doit pas la relancer.
+    if (playing && task === 'waiting') { pauseVideo(); return; }
     if (status === 'paused') {
       paused = true;
       if (blink) { timers.clearInterval(blink); blink = null; } // clignotant figé avec l'image

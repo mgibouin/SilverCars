@@ -1,11 +1,12 @@
-// Son de la bande LED (demande de l'équipe, 14/12/2026) — bips synthétisés (Web Audio), aucun fichier.
+// Son de la bande LED (demande de l'équipe, 14/12/2026) — ping radar de l'équipe (assets/sounds/radar-ping.mp3, tiré de
+// « bruit radar usagers.mp3 ») ; bips synthétisés en repli si le fichier ne se charge pas.
 // Le son suit la zone allumée : il s'intensifie avec la gravité (plus rapide, plus aigu, plus fort) et vient du côté du
 // danger (panoramique gauche / droite). Réglages : src/content/led.fr.js (LED_ALERTS[…].sound, LED_GLIDE.pan).
 //
 // Les navigateurs n'autorisent le son qu'après un geste : unlock() est appelé au premier clic, à l'entrée dans le casque
 // et à chaque appui sur une commande du cockpit.
 
-export function createLedSound({ alerts, pan = {}, makeContext = defaultContext, timers = globalThis }) {
+export function createLedSound({ alerts, pan = {}, makeContext = defaultContext, timers = globalThis, sample = null }) {
   let ctx = null;
   let enabled = true;
   let current = null; // { key, sound, pan }
@@ -17,15 +18,45 @@ export function createLedSound({ alerts, pan = {}, makeContext = defaultContext,
     return ctx;
   }
 
+  // Limiteur de sortie : les pings rapprochés (rouge : 5 par seconde) se chevauchent ; plus forts, ils satureraient.
+  let limiter = null;
+  function output(c) {
+    if (!c.createDynamicsCompressor) return c.destination;
+    if (!limiter) {
+      limiter = c.createDynamicsCompressor();
+      limiter.threshold.value = -6;
+      limiter.knee.value = 4;
+      limiter.ratio.value = 12;
+      limiter.attack.value = 0.002;
+      limiter.release.value = 0.12;
+      limiter.connect(c.destination);
+    }
+    return limiter;
+  }
+
   function unlock() {
     const c = ensure();
     if (c?.state === 'suspended') c.resume?.().catch?.(() => {});
   }
 
-  function beep({ hz, gain, ms }, side) {
+  function beep({ hz, gain, ms, rate = 1, sampleGain }, side) {
     const c = ensure();
     if (!c || c.state !== 'running') return;
     const t = c.currentTime;
+    // Fichier de l'équipe (« bruit radar usagers » : ping de sonar) : plus aigu et plus fort avec la gravité.
+    if (sample?.buffer) {
+      const src = c.createBufferSource();
+      src.buffer = sample.buffer;
+      src.playbackRate.value = rate;
+      const g = c.createGain();
+      g.gain.value = sampleGain ?? gain * 4;
+      src.connect(g);
+      const out = output(c);
+      if (c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = side; g.connect(p); p.connect(out); } else g.connect(out);
+      src.start(t);
+      beeps += 1;
+      return;
+    }
     const end = t + ms / 1000;
     const osc = c.createOscillator();
     const g = c.createGain();
@@ -48,9 +79,10 @@ export function createLedSound({ alerts, pan = {}, makeContext = defaultContext,
 
   function stop() { if (timer) { timers.clearInterval(timer); timer = null; } }
 
+  let paused = false;
   function start() {
     stop();
-    if (!current || !enabled) return;
+    if (!current || !enabled || paused) return;
     const fire = () => beep(current.sound, current.pan);
     fire();
     timer = timers.setInterval(fire, 1000 / current.sound.perS);
@@ -65,12 +97,18 @@ export function createLedSound({ alerts, pan = {}, makeContext = defaultContext,
     start();
   }
 
+  /** Prototype en pause (levier de vitesse pendant le trajet) : la bande se tait, puis reprend. */
+  function setPaused(on) {
+    paused = !!on;
+    if (paused) stop(); else start();
+  }
+
   function setEnabled(on) {
     enabled = !!on;
     if (enabled) start(); else stop();
   }
 
-  return { update, unlock, setEnabled, get enabled() { return enabled; }, get playing() { return !!timer; }, get beeps() { return beeps; } };
+  return { update, unlock, setEnabled, setPaused, get enabled() { return enabled; }, get playing() { return !!timer; }, get beeps() { return beeps; } };
 }
 
 function defaultContext() {

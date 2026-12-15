@@ -169,7 +169,8 @@ export function attachSpectatorViewer({ core, scene, view, envView, ledTimeline,
     const el = $('sp-status');
     if (!el) return;
     const live = target && performance.now() - lastPoseAt < 2000;
-    el.textContent = !ws || ws.readyState !== 1 ? 'Connexion au serveur…'
+    el.textContent = core.scenario.state === 'PAUSED' && source ? '⏸ Pause'
+      : !ws || ws.readyState !== 1 ? 'Connexion au serveur…'
       : !source ? 'En attente du casque…'
         : live ? (xr ? '● En direct du casque (VR)' : '● En direct (hors VR)') : 'Casque connecté · en attente d’images';
     el.classList.toggle('live', Boolean(live && xr));
