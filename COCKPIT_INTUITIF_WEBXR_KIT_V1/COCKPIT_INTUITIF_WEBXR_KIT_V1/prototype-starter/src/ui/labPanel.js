@@ -4,7 +4,7 @@
 
 const MODE_LABELS = { discreet: 'Discret', standard: 'Standard', explanatory: 'Explicatif' };
 
-export function attachLabPanel({ core, content, keymap }) {
+export function attachLabPanel({ core, content, keymap, ledTimeline = null, ledSound = null }) {
   const { bus, scenario, agent, controls, profile, logger } = core;
   const { texts } = content;
   const $ = (id) => document.getElementById(id);
@@ -30,11 +30,36 @@ export function attachLabPanel({ core, content, keymap }) {
       ledGrid.append(row);
     }
     bus.on('led.rendered', (e) => {
-      const { direction, level } = e.payload;
+      const { direction, level, origin, label } = e.payload;
       const alert = level && content.ledAlerts[level];
-      $('led-status').textContent = direction ? `${content.ledZones[direction]} · ${alert?.label ?? level}` : 'éteinte';
+      $('led-status').textContent = direction
+        ? `${content.ledZones[direction]} · ${alert?.label ?? level}${origin === 'video' && label ? ` — ${label}` : ''}`
+        : 'éteinte';
       ledGrid.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.direction === direction && b.dataset.level === level));
     });
+  }
+
+  // Mode de la bande : automatique (dangers de la vidéo, src/content/ledTimeline.fr.js) ou manuel (grille ci-dessus).
+  const ledMode = $('led-mode');
+  const showLedMode = () => {
+    if (!ledMode) return;
+    const auto = ledTimeline?.mode === 'auto';
+    ledMode.textContent = auto ? 'Mode : automatique (vidéo)' : 'Mode : manuel';
+    ledMode.classList.toggle('on', auto);
+  };
+  if (ledMode) {
+    ledMode.hidden = !ledTimeline;
+    ledMode.addEventListener('click', () => { ledTimeline?.setMode(ledTimeline.mode === 'auto' ? 'manual' : 'auto'); });
+    bus.on('led.mode', showLedMode);
+    showLedMode();
+  }
+
+  const soundBtn = $('led-sound');
+  if (soundBtn) {
+    soundBtn.hidden = !ledSound;
+    const showSound = () => { soundBtn.textContent = ledSound?.enabled ? 'Son : activé' : 'Son : coupé'; soundBtn.classList.toggle('on', !!ledSound?.enabled); };
+    soundBtn.addEventListener('click', () => { ledSound?.unlock(); ledSound?.setEnabled(!ledSound.enabled); showSound(); });
+    showSound();
   }
 
   // ---------- boutons ----------
@@ -48,7 +73,10 @@ export function attachLabPanel({ core, content, keymap }) {
     recenter: () => core.act('camera.recenter', { heightM: Number($('height').value) }),
     export: () => download(core.act('experiment.export')),
     'env-toggle': () => core.act('environment.toggle'),
-    led: (btn) => core.act('led.test', { direction: btn.dataset.direction ?? null, level: btn.dataset.level ?? null }),
+    led: (btn) => {
+      ledTimeline?.setMode('manual'); // un appui manuel reprend la main sur la vidéo
+      core.act('led.test', { direction: btn.dataset.direction ?? null, level: btn.dataset.level ?? null });
+    },
     'toggle-panel': () => togglePanel(),
   };
   document.querySelectorAll('[data-lab]').forEach((btn) => {

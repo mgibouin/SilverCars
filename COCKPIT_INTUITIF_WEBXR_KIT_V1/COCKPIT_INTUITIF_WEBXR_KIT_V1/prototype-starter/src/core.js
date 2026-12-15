@@ -37,23 +37,37 @@ export function createCore({ data, content, env }) {
 
   // T15 : un double appui rapide sur la même cible ne compte qu'une fois.
   const lastActionAt = new Map();
-  function isDebounced(action, key) {
+  function isDebounced(action, key, at) {
     if (!DEBOUNCED_ACTIONS.has(action)) return false;
     const id = `${action}:${key ?? ''}`;
-    const now = scheduler.now();
+    const now = at ?? scheduler.now();
     const previous = lastActionAt.get(id);
     lastActionAt.set(id, now);
     return previous != null && now - previous < timings.debounceMs;
   }
 
-  /** Point d'entrée unique de toutes les entrées (souris, contrôleur XR, clavier, panneau). */
-  function act(action, args = {}) {
+  /**
+   * Point d'entrée unique de toutes les entrées (souris, contrôleur XR, clavier, panneau).
+   * at : horodatage d'origine (vue spectateur : actions du casque rejouées avec leur heure, l'anti-rebond décide pareil).
+   */
+  // Observateurs des actions ACCEPTÉES (vue spectateur : src/spectator/source.js). Branchés ici, dans le moteur, et
+  // non en remplaçant core.act : les modules d'entrée gardent leur propre référence à act dès leur démarrage.
+  const actListeners = [];
+  function onAct(fn) { actListeners.push(fn); return () => actListeners.splice(actListeners.indexOf(fn) >>> 0, 1); }
+  function act(action, args = {}, opts = {}) {
+    const at = opts.at ?? scheduler.now();
+    const result = actInner(action, args, { at });
+    if (result !== false) for (const fn of actListeners) { try { fn({ action, args, at }); } catch (err) { console.warn('[act]', err); } }
+    return result;
+  }
+
+  function actInner(action, args, { at }) {
     const source = args.source ?? 'user';
     if (DRIVER_ACTIONS.has(action) && !scenario.acceptsDriverInput()) {
       if (action !== 'control.focus') bus.emit('input.ignored', { action, reason: `scenario_${scenario.state.toLowerCase()}` }, 'system');
       return false;
     }
-    if (isDebounced(action, args.target ?? args.intentId)) {
+    if (isDebounced(action, args.target ?? args.intentId, at)) {
       bus.emit('input.ignored', { action, target: args.target ?? args.intentId ?? null, reason: 'debounce' }, 'system');
       return false;
     }
@@ -114,6 +128,6 @@ export function createCore({ data, content, env }) {
     environment.boot();
   }
 
-  return { bus, scheduler, contract, profile, logger, controls, agent, scenario, environment, drive, act, boot, content,
+  return { bus, scheduler, contract, profile, logger, controls, agent, scenario, environment, drive, act, onAct, boot, content,
     setVikTextSink(fn) { vikText = fn; } };
 }

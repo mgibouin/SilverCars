@@ -304,6 +304,9 @@ try {
   ps = await powerState();
   check('Clic sur Start & Stop : voiture démarrée, écran central allumé sans itinéraire (cartes GPS et trajet masquées), image fixe',
     ps.drive === 'started' && !ps.masks.screensOff && ps.masks.centerRoute && ps.masks.clusterRoute && !ps.hud && ps.env === 'still', JSON.stringify(ps.masks));
+  await sleep(300);
+  check('Start & Stop : son de mise sous tension (électrique : montée feutrée + carillon « prêt »)',
+    (await evaluate('window.__car?.sounds.played ?? []')).includes('start'), JSON.stringify(await evaluate('window.__car?.sounds.played')));
   await aimAt(null);
   await look(0, -18, '01h-demarree-sans-itineraire.png');
   await aimAt('CTRL_GEAR_SELECTOR'); await sleep(300);
@@ -314,16 +317,137 @@ try {
   check('Clic sur le levier de vitesse : itinéraire affiché (combiné, écran, tête haute), D allumé ; véhicule immobile les premières secondes',
     ps.drive === 'drive' && ps.power === 'drive' && !Object.values(ps.masks).some(Boolean) && ps.hud && ps.gearD && !ps.gearP && ps.env === 'still' && ps.video < 0.1,
     `vidéo à ${ps.video.toFixed(2)} s après 1,5 s`);
+  const dash = await evaluate(`({ label: window.__cockpitModel.driveLabel, speed: window.__cockpitModel.speedShown, played: window.__car.sounds.played })`);
+  check('Levier sur D : son de passage en marche avant, « DRIVE » sous la flèche du combiné, 0 km/h pendant l’arrêt',
+    dash.played.includes('drive') && dash.label === true && dash.speed === 0, JSON.stringify(dash));
   await waitFor(`window.__cockpit.environment.status === 'playing' && document.getElementById('ENV_VIDEO').currentTime > 0.3`, 'la vidéo roule', 15000).catch(() => null);
   const rolled = (Date.now() - t0) / 1000;
   ps = await powerState();
   check('5 s plus tard, la vidéo du trajet roule (lecture réelle)', ps.env === 'playing' && ps.video > 0.3 && rolled >= 5, `lecture après ${rolled.toFixed(1)} s, t = ${ps.video.toFixed(2)} s`);
   await aimAt(null);
   await look(0, -6, '01i-en-route.png');
+  // Vitesse mesurée sur la vidéo (src/content/speed.data.js) : combiné + affichage tête haute.
+  const speedAtVideo = async (t) => {
+    await evaluate(`document.getElementById('ENV_VIDEO').currentTime = ${t}`);
+    await sleep(1400);
+    return evaluate(`(async () => { const { speedAt } = await import('./src/speed.js'); const v = document.getElementById('ENV_VIDEO');
+      return { shown: window.__cockpitModel.speedShown, expected: Math.round(speedAt(window.__cockpit.content.speed, v.currentTime)), t: v.currentTime }; })()`);
+  };
+  let sp = await speedAtVideo(25);
+  check('Vidéo à 25 s (arrêt au passage piéton) : 0 km/h affiché', sp.shown === 0, JSON.stringify(sp));
+  sp = await speedAtVideo(45);
+  check('Vidéo à 45 s (en roulant) : vitesse mesurée affichée (combiné et tête haute)', sp.shown > 5 && Math.abs(sp.shown - sp.expected) <= 2, JSON.stringify(sp));
+  // Volant et clignotants au fil de la vidéo (src/content/steering.data.js) : virage à droite vers 37 s.
+  await evaluate(`document.getElementById('ENV_VIDEO').currentTime = 36.9`);
+  await sleep(500);
+  const turn = await evaluate(`(() => { const M = window.__cockpitModel; const m = document.getElementById('COCKPIT_MODEL').object3D;
+    const btn = m.getObjectByName('BTN_VOICE') ?? m.getObjectByName(document.getElementById('AGENT_BUTTON')?.dataset.mesh);
+    const c = btn ? new AFRAME.THREE.Box3().setFromObject(btn).getCenter(new AFRAME.THREE.Vector3()) : null;
+    const hit = document.getElementById('AGENT_BUTTON')?.object3D.getWorldPosition(new AFRAME.THREE.Vector3());
+    const seen = new Set(); return new Promise((ok) => { const t0 = performance.now();
+      const id = setInterval(() => { const a = M.indicator.arrows; seen.add(a.right ? 'on' : 'off'); if (performance.now() - t0 > 900) { clearInterval(id);
+        ok({ deg: Math.round(M.steering?.deg ?? 0), riders: M.steering?.riders, side: M.indicator.side, blink: [...seen].sort().join('/'),
+          hitboxGapMm: c && hit ? Math.round(c.distanceTo(hit) * 1000) : null, ticks: window.__car.sounds.played.filter((x) => x === 'tic').length }); } }, 60); }); })()`);
+  check('Virage à droite (37 s) : volant tourné, clignotant droit qui bat (flèche du combiné + tic-tac), zones cliquables du volant qui suivent',
+    turn.deg > 250 && turn.side === 'right' && turn.blink === 'off/on' && turn.ticks > 0 && turn.riders > 0 && turn.hitboxGapMm != null && turn.hitboxGapMm < 15, JSON.stringify(turn));
+  await look(0, -16, '01p-virage-volant-clignotant.png');
+  await evaluate(`document.getElementById('ENV_VIDEO').currentTime = 45`);
+  await sleep(500);
+  const straight = await evaluate(`({ deg: Math.round(window.__cockpitModel.steering?.deg ?? 0), side: window.__cockpitModel.indicator.side })`);
+  check('Ligne droite (45 s) : volant droit, clignotant éteint', Math.abs(straight.deg) < 5 && straight.side === null, JSON.stringify(straight));
+  // Clignotant à mettre soi-même (68 s, déboîter à gauche) : rappel, la vidéo attend le clic sur la manette gauche.
+  const playedBefore = (await evaluate('window.__car.sounds.played')).filter((x) => x === 'reminder').length;
+  await evaluate(`document.getElementById('ENV_VIDEO').currentTime = 66.7`);
+  await sleep(900);
+  let man = await evaluate(`({ task: window.__car.steering.task, arrows: window.__cockpitModel.indicator.arrows, side: window.__car.steering.side, stalkLit: window.__cockpitModel.indicatorPrompt,
+    reminders: window.__car.sounds.played.filter((x) => x === 'reminder').length })`);
+  check('68 s : rappel « clignotant » (flèche gauche fixe, manette gauche éclairée en vert, petit son), pas de clignotant automatique',
+    man.task === 'prompt' && man.arrows.left && man.stalkLit && !man.side && man.reminders > playedBefore, JSON.stringify(man));
+  await evaluate(`document.getElementById('ENV_VIDEO').currentTime = 70.3`);
+  await sleep(1500);
+  man = await evaluate(`({ task: window.__car.steering.task, paused: document.getElementById('ENV_VIDEO').paused,
+    t: document.getElementById('ENV_VIDEO').currentTime, env: window.__cockpit.environment.status })`);
+  check('Moment de déboîter : la vidéo attend le clignotant', man.task === 'waiting' && man.paused && man.t >= 70.5 && man.t < 71, JSON.stringify(man));
+  await look(0, -22, '01r-rappel-clignotant-video-en-attente.png');
+  const haloLit = await evaluate(`['HALO_STALK_LEFT', 'HALO_STALK_LEFT_TIP'].map((n) => { const m = document.getElementById('COCKPIT_MODEL').object3D.getObjectByName(n);
+    return m ? n + ':' + m.material.emissive.getHexString() + '×' + m.material.emissiveIntensity : n + ':absent'; }).join(' ')`);
+  console.log('   zones d’éclairage de la manette :', haloLit);
+  await aimAt('CTRL_STALK_LEFT'); await sleep(250);
+  await look(28, -24, '01s-rappel-manette-verte.png');
+  // La manette est en partie derrière le volant : on vise son extrémité, qui dépasse à gauche de la jante.
+  await aimAt('CTRL_STALK_LEFT'); await sleep(300);
+  const tipPx = await evaluate(`(() => { const m = document.getElementById('COCKPIT_MODEL').object3D.getObjectByName('STALK_STALK_LEFT_TIP');
+    const c = new AFRAME.THREE.Box3().setFromObject(m).getCenter(new AFRAME.THREE.Vector3()).project(document.querySelector('a-scene').camera);
+    const r = document.querySelector('a-scene').canvas.getBoundingClientRect();
+    return { x: r.left + (c.x + 1) / 2 * r.width, y: r.top + (1 - c.y) / 2 * r.height }; })()`);
+  await S('Input.dispatchMouseEvent', { type: 'mouseMoved', x: tipPx.x, y: tipPx.y });
+  await sleep(200);
+  await S('Input.dispatchMouseEvent', { type: 'mousePressed', x: tipPx.x, y: tipPx.y, button: 'left', clickCount: 1 });
+  await S('Input.dispatchMouseEvent', { type: 'mouseReleased', x: tipPx.x, y: tipPx.y, button: 'left', clickCount: 1 });
+  await sleep(1200);
+  man = await evaluate(`({ task: window.__car.steering.task, side: window.__car.steering.side, paused: document.getElementById('ENV_VIDEO').paused,
+    stalkLit: window.__cockpitModel.indicatorPrompt, log: ${C}.logger.all().filter((e) => e.type === 'indicator.manual').at(-1)?.payload,
+    last: ${C}.logger.all().filter((e) => ['control.press', 'input.ignored', 'control.toggled'].includes(e.type)).slice(-3).map((e) => e.type + ':' + JSON.stringify(e.payload)) })`);
+  check('Clic sur la manette gauche : clignotant gauche qui bat, la vidéo repart, délai journalisé',
+    man.task === 'done' && man.side === 'left' && !man.paused && !man.stalkLit && man.log?.outcome === 'activated' && man.log.videoWaitedMs > 0, JSON.stringify(man));
+  await aimAt(null);
+  // Écran central vivant : GPS et Détection 360° au fil de la vidéo.
+  const liveState = await evaluate('window.__cockpitModel.live');
+  check('Écran central vivant : carte GPS et panneau Détection 360° posés sur l’écran', liveState?.map && liveState?.detection && liveState.power === 'drive', JSON.stringify(liveState));
+  for (const [t, file] of [[25, '01t-ecran-pieton-passage.png'], [51.9, '01u-ecran-cycliste.png'], [64.5, '01v-ecran-voiture-freine.png'], [90, '01w-ecran-apres-2e-virage.png']]) {
+    await evaluate(`document.getElementById('ENV_VIDEO').currentTime = ${t}`);
+    await sleep(900);
+    await closeUp('SCREEN_MAIN@0.806,0.36', 0.42, file);
+  }
+  // Contrôle visuel de l'axe : volant figé à +90° (droite), vu depuis la place conducteur.
+  await evaluate(`window.__cockpitModel.setSteering(90)`);
+  await look(0, -30, '01q-volant-90-droite.png');
+  await evaluate(`window.__cockpitModel.setSteering(0)`);
+  await closeUp('SCREEN_MAIN@0.16,0.17', 0.42, '01m-combine-vitesse-drive.png');
+  await closeUp('SCREEN_MAIN@0.13,0.16', [0.02, 0.02, 0.16], '01o-compteur-gros-plan.png');
+  await look(0, -4, '01n-tete-haute-vitesse.png');
+  // Bande LED pilotée par la vidéo (src/content/ledTimeline.fr.js) : on saute à quelques dangers repérés.
+  const ledAt = async (t) => {
+    await evaluate(`document.getElementById('ENV_VIDEO').currentTime = ${t}`);
+    await sleep(700);
+    return evaluate(`(() => { const e = ${C}.logger.all().filter(e => e.type === 'led.rendered').at(-1)?.payload;
+      return { ...e, t: document.getElementById('ENV_VIDEO').currentTime, mode: window.__ledTimeline?.mode }; })()`);
+  };
+  let lv = await ledAt(51.8);
+  check('Vidéo à 52 s (cycliste qui double au ras de la portière) : extrême gauche, très grave',
+    lv.origin === 'video' && lv.direction === 'farLeft' && lv.level === 'TRES_GRAVE' && lv.mode === 'auto', `${lv.direction} ${lv.level} à ${lv.t?.toFixed(1)} s`);
+  await sleep(400);
+  const glow = await evaluate(`(() => { const m = document.getElementById('COCKPIT_MODEL').object3D; const out = { side: 0, other: 0, color: null };
+    m.traverse((o) => { if (!o.isSprite || !o.name.endsWith('_GLOW') || !o.visible || o.material.opacity < 0.05) return;
+      if (o.name.startsWith('LEDSTRIP_SIDE_L_')) { out.side += 1; out.color = '#' + o.material.color.getHexString(); } else out.other += 1; });
+    return out; })()`);
+  check('Halo lumineux sur les LED allumées seulement (extrême gauche, rouge)', glow.side === 6 && glow.other === 0 && glow.color === '#ff1408', JSON.stringify(glow));
+  await look(60, -10, '01j-led-video-cycliste-gauche.png');
+  lv = await ledAt(65);
+  check('Vidéo à 65 s (voiture devant qui pile) : centre, très grave', lv.direction === 'center' && lv.level === 'TRES_GRAVE', `${lv.direction} ${lv.level}`);
+  await look(0, -14, '01k-led-video-freinage-devant.png');
+  const snd = await evaluate(`({ playing: window.__ledSound?.playing, beeps: window.__ledSound?.beeps })`);
+  check('Son de la bande pendant le danger (bips synthétisés, côté gauche)', snd.playing && snd.beeps > 0, JSON.stringify(snd));
+  lv = await ledAt(42);
+  const rest = await evaluate(`(() => { const m = document.getElementById('COCKPIT_MODEL').object3D;
+    const names = [...Array(6)].map((_, i) => 'LEDSTRIP_SIDE_L_0' + (i + 1)).concat([...Array(16)].map((_, i) => 'LEDSTRIP_SEG_' + String(i + 1).padStart(2, '0')), [...Array(6)].map((_, i) => 'LEDSTRIP_SIDE_R_0' + (i + 1)));
+    return names.map((n) => (m.getObjectByName(n).material.emissiveIntensity > 0.05 ? 1 : 0)).join(''); })()`);
+  check('Vidéo à 42 s (rien à signaler) : seul le repère central reste allumé, sans son',
+    lv.direction === null && lv.origin === 'video' && rest === '0000000000000110000000000000' && !(await evaluate('window.__ledSound.playing')), rest);
+  await look(0, -14, '01l-led-repere-central.png');
+  await evaluate(`document.querySelector('#led-alerts button[data-direction="right"][data-level="GRAVE"]').click()`);
+  lv = await ledAt(52);
+  check('Appui manuel pendant la vidéo : la bande passe en manuel et ne suit plus la vidéo', lv.mode === 'manual' && lv.direction === 'right' && lv.origin === 'manual', `${lv.mode} ${lv.direction}`);
+  await evaluate(`document.getElementById('led-mode').click()`);
+  lv = await ledAt(52);
+  check('Retour en automatique : la bande reprend la vidéo', lv.mode === 'auto' && lv.direction === 'farLeft', `${lv.mode} ${lv.direction}`);
   await key('r', 'KeyR', 82, 'r');
   await waitFor(`${C}.scenario.state === 'READY'`, 'reset après le démarrage');
   ps = await powerState();
   check('Reset : voiture éteinte, écrans éteints, image fixe', ps.drive === 'off' && ps.power === 'off' && ps.env === 'still', ps.env);
+  await sleep(600);
+  const off = await evaluate(`({ label: window.__cockpitModel.driveLabel, speed: window.__cockpitModel.speedShown })`);
+  check('Voiture éteinte : « DRIVE » effacé, 0 km/h', off.label === false && off.speed === 0, JSON.stringify(off));
   await key('l', 'KeyL', 76, 'l');
 
   // ---------- S1 à la souris ----------
@@ -507,6 +631,7 @@ try {
 
   // ---------- bande LED segmentée ----------
   await evaluate(`document.querySelector('[data-lab="led"][data-direction="right"]').click()`);
+  await sleep(700); // le repère glisse jusqu'à la zone (≈ 0,25 s) puis s'arrête
   const lit = await evaluate(`${C}.logger.all().filter(e => e.type === 'led.rendered').at(-1)?.payload`);
   check('Bande LED : région droite allumée segment par segment (led.test → led.rendered)', lit?.direction === 'right' && lit.segments >= 3, `${lit?.segments} segments`);
   await key('l', 'KeyL', 76, 'l');
@@ -524,20 +649,29 @@ try {
     await evaluate(`document.getElementById('DRIVER_RIG').object3D.position.copy(window.__rigBack)`);
   }
   // Grille du panneau : 3 zones × 3 niveaux d'alerte (Attention jaune, Grave orange, Très grave rouge).
-  const grid = await evaluate(`(() => { const m = document.getElementById('COCKPIT_MODEL')?.object3D; if (!m) return null;
-    const alerts = window.__cockpit.content.ledAlerts; const bad = []; let n = 0;
-    const seg = (p, a, b) => Array.from({ length: b - a + 1 }, (_, k) => p + String(a + k).padStart(2, '0'));
-    const zones = { farLeft: seg('LEDSTRIP_SIDE_L_', 1, 6), left: seg('LEDSTRIP_SEG_', 1, 5), center: seg('LEDSTRIP_SEG_', 6, 11), right: seg('LEDSTRIP_SEG_', 12, 16), farRight: seg('LEDSTRIP_SIDE_R_', 1, 6) };
-    const all = Object.values(zones).flat();
-    for (const btn of document.querySelectorAll('#led-alerts button')) {
-      btn.click(); n++;
-      const inZone = new Set(zones[btn.dataset.direction]); const want = new AFRAME.THREE.Color(alerts[btn.dataset.level].color).getHex();
-      for (const name of all) {
-        const mat = m.getObjectByName(name).material;
-        if (inZone.has(name) ? (mat.emissive.getHex() !== want || mat.emissiveIntensity <= 0) : mat.emissiveIntensity > 0) { bad.push(btn.title + ' ' + name); break; }
-      }
+  // Chaque bouton : on laisse le repère glisser jusqu'à la zone, puis on contrôle tous les segments.
+  let grid = null;
+  const nBtn = await evaluate(`document.getElementById('COCKPIT_MODEL')?.object3D ? document.querySelectorAll('#led-alerts button').length : 0`);
+  if (nBtn) {
+    grid = { n: 0, bad: [], status: '' };
+    for (let i = 0; i < nBtn; i += 1) {
+      await evaluate(`document.querySelectorAll('#led-alerts button')[${i}].click()`);
+      await sleep(650);
+      const r = await evaluate(`(() => { const m = document.getElementById('COCKPIT_MODEL').object3D;
+        const alerts = window.__cockpit.content.ledAlerts; const btn = document.querySelectorAll('#led-alerts button')[${i}];
+        const seg = (p, a, b) => Array.from({ length: b - a + 1 }, (_, k) => p + String(a + k).padStart(2, '0'));
+        const zones = { farLeft: seg('LEDSTRIP_SIDE_L_', 1, 6), left: seg('LEDSTRIP_SEG_', 1, 5), center: seg('LEDSTRIP_SEG_', 6, 11), right: seg('LEDSTRIP_SEG_', 12, 16), farRight: seg('LEDSTRIP_SIDE_R_', 1, 6) };
+        const inZone = new Set(zones[btn.dataset.direction]); const want = new AFRAME.THREE.Color(alerts[btn.dataset.level].color).getHex();
+        for (const name of Object.values(zones).flat()) {
+          const mat = m.getObjectByName(name).material;
+          if (inZone.has(name) ? (mat.emissive.getHex() !== want || mat.emissiveIntensity <= 0) : mat.emissiveIntensity > 0) return btn.title + ' ' + name;
+        }
+        return null; })()`);
+      grid.n += 1;
+      if (r) grid.bad.push(r);
     }
-    return { n, bad, status: document.getElementById('led-status').textContent }; })()`);
+    grid.status = await evaluate(`document.getElementById('led-status').textContent`);
+  }
   if (grid) {
     check('Panneau : 15 boutons (5 zones, extrémités des vitres comprises, × Attention / Grave / Très grave), chacun allume sa zone dans sa couleur, rien ailleurs',
       grid.n === 15 && !grid.bad.length, grid.bad.join(', ') || `${grid.n} boutons ; dernier : ${grid.status}`);
@@ -545,13 +679,17 @@ try {
       window.__rigBack = rig.position.clone(); rig.position.set(0.15, 1.12 - cam.object3D.position.y, -0.45); })()`);
     await look(0, -38, '08c-led-droite-tres-grave.png');
     await evaluate(`document.querySelector('#led-alerts button[data-direction="center"][data-level="GRAVE"]').click()`);
+    await sleep(650);
     await look(0, -38, '08d-led-centre-grave.png');
     await evaluate(`document.querySelector('#led-alerts button[data-direction="left"][data-level="ATTENTION"]').click()`);
+    await sleep(650);
     await look(0, -38, '08e-led-gauche-attention.png');
     await evaluate(`document.getElementById('DRIVER_RIG').object3D.position.copy(window.__rigBack)`);
     await evaluate(`document.querySelector('#led-alerts button[data-direction="farLeft"][data-level="TRES_GRAVE"]').click()`);
+    await sleep(650);
     await look(55, -12, '08f-led-extreme-gauche-tres-grave.png');
     await evaluate(`document.querySelector('#led-alerts button[data-direction="farRight"][data-level="GRAVE"]').click()`);
+    await sleep(650);
     await look(-60, -12, '08g-led-extreme-droite-grave.png');
   }
   await evaluate(`document.querySelector('[data-lab="led"]:not([data-direction])').click()`);

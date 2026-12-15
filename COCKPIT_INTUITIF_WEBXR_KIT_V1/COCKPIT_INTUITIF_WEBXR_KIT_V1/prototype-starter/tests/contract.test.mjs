@@ -24,6 +24,12 @@ const DOCUMENTED_EXTRAS = new Set([
   'led.rendered',            // confirmation du rendu LED (chaîne … → led.rendered du §08)
   'cockpit.model.loaded',    // habitacle GLB chargé (sinon repli sur les volumes primitifs)
   'cockpit.model.unavailable',
+  'led.timeline',            // bande LED pilotée par les dangers repérés dans la vidéo (src/ledTimeline.js)
+  'led.mode',
+  'speed.display',
+  'indicator.state',
+  'indicator.prompt',        // rappel « clignotant à mettre soi-même » (src/content/car.fr.js > MANUAL_INDICATOR)
+  'indicator.manual',        // clignotant mis par le conducteur : délai depuis le rappel, attente de la vidéo         // clignotant (gauche / droite / éteint) au fil de la vidéo (src/steering.js)           // vitesse affichée au combiné et en tête haute, d'après la vidéo (src/speed.js)                // expérimentateur : bande LED automatique (vidéo) / manuelle
   'drive.state',             // démarrage du véhicule : Start & Stop, levier de vitesse (cockpit v30, voir INTEGRATION_COCKPIT_V30.md)
   // Itération 3 — agent vocal VIK (voir INTEGRATION_VIK.md)
   'profile.agent.changed', 'vik.request', 'vik.command', 'vik.link', 'vik.hello', 'vik.state', 'vik.decision',

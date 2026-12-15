@@ -67,3 +67,19 @@ h2 small#env-status { color: #9FD8CF; }
 .led-zone { font-size: 12px; color: var(--muted, #AAB6D3); }
 .led-row button { border-left: 6px solid var(--led); padding-left: 6px; }
 .led-row button.on { background: color-mix(in srgb, var(--led) 45%, #1B2A55); outline: 2px solid var(--led); }
+.led-mode { flex: 1; }
+.led-mode.on { outline: 2px solid #2FA4FF; }
+
+/* ---------- vue spectateur (?spectateur) ---------- */
+body.spectator .lab, body.spectator #lab-reopen, body.spectator .a-enter-vr, body.spectator .a-enter-ar { display: none !important; }
+.sp-hud { position: fixed; left: 16px; bottom: 16px; z-index: 20; display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+  max-width: calc(100vw - 32px); font: 600 15px/1.2 system-ui, sans-serif; color: #fff; pointer-events: none; }
+.sp-hud > span { background: rgba(8, 14, 30, .72); border-radius: 8px; padding: 7px 11px; }
+.sp-hud[hidden], .sp-hud > span[hidden], .sp-start[hidden] { display: none; }
+.sp-status.live { color: #8DFFC6; }
+.sp-agent.on { outline: 2px solid #2FA4FF; }
+.sp-danger { border-left: 8px solid var(--led, #fff); }
+.sp-time:empty { display: none; }
+.sp-start { position: fixed; top: 16px; right: 16px; z-index: 21; display: grid; gap: 4px; text-align: left; max-width: 340px;
+  background: rgba(8, 14, 30, .82); color: #fff; border: 1px solid #2FA4FF; border-radius: 10px; padding: 10px 14px; cursor: pointer; }
+.sp-start span { font-size: 12px; color: #C9D6F2; }

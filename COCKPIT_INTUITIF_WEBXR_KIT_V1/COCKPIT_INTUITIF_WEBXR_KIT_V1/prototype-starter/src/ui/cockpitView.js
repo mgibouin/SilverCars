@@ -237,11 +237,16 @@ export function attachCockpitView({ core, scene, content, leds: initialLeds }) {
     renderScreen();
   });
   // Vue 3 du dossier : contrôle visuel de la bande LED (expérimentateur). led.rendered confirme le rendu.
-  bus.on('led.test', (evt) => {
-    const { direction, level } = evt.payload;
+  // led.timeline : même rendu, piloté par les dangers repérés dans la vidéo (src/ledTimeline.js).
+  const renderLed = (evt, origin) => {
+    const { direction, level, alertId = null, label = null } = evt.payload;
     const lit = direction && level ? leds.set(direction, level) : (leds.clear(), true);
-    bus.emit('led.rendered', { direction: lit ? direction : null, level: lit ? level : null, segments: leds.litCount() }, 'system');
-  });
+    bus.emit('led.rendered', {
+      direction: lit ? direction : null, level: lit ? level : null, segments: leds.litCount(), origin, alertId, label,
+    }, 'system');
+  };
+  bus.on('led.test', (evt) => renderLed(evt, 'manual'));
+  bus.on('led.timeline', (evt) => renderLed(evt, 'video'));
 
   // Combiné cohérent avec l'extérieur : à l'arrêt sur image fixe, « en roulage » quand le trajet vidéo défile.
   // Vitesse fictive = allure de la prise de vue (à pied, ≈ 5 km/h) — affichée comme simulation.

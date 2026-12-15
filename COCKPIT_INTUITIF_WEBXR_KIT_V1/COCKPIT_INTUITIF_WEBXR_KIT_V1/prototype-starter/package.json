@@ -10,13 +10,16 @@
   "scripts": {
     "serve": "node tools/serve.mjs",
     "serve:lan": "node tools/serve.mjs --lan",
-    "test": "node tests/check-source.mjs && node --test tests/s1.test.mjs tests/intents.test.mjs tests/contract.test.mjs tests/environment.test.mjs tests/vics.test.mjs tests/vik.test.mjs tests/hands.test.mjs tests/screen.test.mjs tests/drive.test.mjs tests/led.test.mjs",
+    "test": "node tests/check-source.mjs && node --test tests/s1.test.mjs tests/intents.test.mjs tests/contract.test.mjs tests/environment.test.mjs tests/vics.test.mjs tests/vik.test.mjs tests/hands.test.mjs tests/screen.test.mjs tests/drive.test.mjs tests/led.test.mjs tests/ledTimeline.test.mjs tests/spectator.test.mjs tests/steering.test.mjs tests/screenLive.test.mjs",
     "smoke": "node tools/smoke.mjs",
+    "spectator-check": "node tools/spectator-check.mjs",
     "video": "node tools/prepare-video.mjs",
     "model": "node tools/build-model.mjs",
     "model:stellantis": "node tools/build-model.mjs --stellantis",
     "model:pebble": "node tools/build-model.mjs --pebble",
     "inventory": "node tools/build-inventory.mjs",
+    "speed": "node tools/build-speed.mjs",
+    "steering": "node tools/build-steering.mjs",
     "fake-vik": "node tools/fake-vik.mjs"
   },
   "dependencies": {}

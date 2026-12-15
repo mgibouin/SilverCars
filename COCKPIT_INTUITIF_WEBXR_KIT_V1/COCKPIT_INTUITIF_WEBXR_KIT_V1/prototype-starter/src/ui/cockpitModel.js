@@ -13,6 +13,7 @@
 
 import './pictograms.js';
 import { darkenDetection } from './screenPatches.js';
+import { createScreenLive } from './screenLive.js';
 
 const THREE = AFRAME.THREE;
 
@@ -112,6 +113,96 @@ export const MODEL_PROFILES = {
       hideUntilDrive: ['HUD_SURFACE'],                                   // itinéraire de l'affichage tête haute
       hideWhenOff: ['SCREEN_UI_MIC_UNDERLINE', 'SCREEN_UI_MIC_DOT'],     // micro de la barre d'état (écran éteint)
       gear: { park: 'TT_GEAR_P', drive: 'TT_GEAR_D', color: [0.9, 0.95, 1], intensity: 2.5 }, // P R N D (inventaire)
+      // Flèches des clignotants du combiné (screen_continu_v29.png, vert éteint #2C4337) : allumées en vert vif dans le
+      // shader de l'écran (forme exacte des flèches, aucune retouche de texture à chaque battement).
+      indicators: { left: [477, 65, 506, 100], right: [517, 65, 547, 101], color: [0.1, 1.0, 0.32], gain: 2.2 },
+    },
+    // Vitesse et inscription DRIVE (demande de l'équipe, 14/12/2026), réécrites DANS les textures du modèle (aucun objet
+    // par-dessus les écrans). Mesures sur screen_continu_v29.png (8000 × 3248) et screen_hud.png (1200 × 400) :
+    //   compteur : arc de centre (915, 656), rayon 480, épaisseur 24, de 201,5° à 338,5° (0 → 150 km/h), gris #283038,
+    //              rempli en turquoise #78D2BE ; chiffres blancs fins, hauteur 262, centrés x 917, pied y 636 ;
+    //   DRIVE    : sous la carte de la flèche (x 1658–2088, y 238–730), à la hauteur de P R N D (y ≈ 853) ;
+    //   tête haute : « 50 » blanc, x 931–1090, y 144–255 (l'unité km/h, en dessous, ne change pas).
+    // Volant (groupe STEERING_WHEEL : jante, moyeu, commandes, logo) et manette des clignotants (demande du 14/12/2026).
+    steering: { wheel: 'STEERING_WHEEL', rim: 'STEERING_WHEEL_BODY', stalk: 'CTRL_STALK_LEFT', stalkTip: 'STALK_STALK_LEFT_TIP', stalkTiltDeg: 7,
+      stalkTarget: 'CTRL_STALK_LEFT', promptColor: '#1FE070', promptIntensity: 3 }, // rappel « clignotant » : manette en vert fixe
+    // Écran central vivant (demande du 15/12/2026, src/ui/screenLive.js) : GPS et « Détection 360° » au fil de la vidéo.
+    // Mesures sur screen_continu_v29.png (pixels, y vers le bas).
+    live: {
+      textureSize: [8000, 3248], scale: 0.4,
+      family: "Inter, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
+      map: {
+        rect: [4950, 268, 1840, 1912], mapBottom: 1445, // carte + Vue du trajet (zone masquée tant que la voiture est au parking)
+        keep: [[5060, 320, 850, 210]],                  // encart de consigne : son icône turquoise n'est pas le tracé
+        discs: [[5795, 1272, 62]],                       // flèche de position d'origine (effacée, redessinée en mouvement)
+        route: {
+          color: '#28D4E6', done: '#56657A', width: 40,  // restant (turquoise d'origine) / parcouru
+          before: [[5849, 1440], [5823, 1272]],          // déjà parcouru au départ
+          legs: [                                        // une ligne par étape de src/content/route.fr.js
+            [[5823, 1272], [5740, 745], [5746, 703], [5766, 677], [5805, 662]], // Rue Principale → virage à droite
+            [[5805, 662], [6632, 532]],                                         // Rue des Tilleuls → virage à droite
+            [[6632, 532], [6700, 960]],                                         // rue le long du parc → arrivée
+          ],
+        },
+        label: [6250, 470, 360, 100],                    // « Rue des Tilleuls » écrit sur la carte : remis par-dessus le tracé
+        pin: { from: [6540, 1612, 80, 110] },            // épingle d'arrivée de la Vue du trajet, posée au bout du tracé
+        arrowRadius: 44,
+        card: { dist: [5276, 356, 223, 55], distClear: [5268, 340, 610, 82], street: [5276, 452, 352, 35], streetClear: [5268, 440, 610, 60],
+          icon: [5125, 338, 110, 168], bg: [15, 19, 24], streetColor: [140, 153, 168] },
+        trip: {
+          line: [[5392, 2020], [5460, 2008], [5540, 1994], [5620, 1981], [5660, 1963], [5700, 1941], [5740, 1919], [5780, 1897], [5820, 1880],
+            [5900, 1892], [5980, 1904], [6011, 1909], [6060, 1882], [6100, 1860], [6140, 1838], [6180, 1816], [6220, 1803], [6300, 1784],
+            [6380, 1766], [6460, 1748], [6540, 1729], [6579, 1722]],
+          width: 20, done: '#28D4E6', todoAt: [6300, 1784], dot: [20, 36], oldDot: [6011, 1909, 44],
+          header: [6259, 1544, 440, 35], headerClear: [6080, 1532, 630, 60], bg: [17, 22, 28],
+        },
+      },
+      detection: {
+        rect: [6790, 270, 1210, 1900],
+        ground: [219, 221, 224], zebra: [1070, 1125],
+        darken: { ground: [219, 221, 224], dark: [44, 48, 54], step: 2.5, headerBottom: 322, zebra: [800, 855] }, // repère de la zone
+        header: {
+          lines: [[6861, 427, 221, 28, 'Véhicules 3'], [6863, 482, 164, 29, 'Piétons 1'], [6861, 538, 386, 29, 'Vélos · trottinettes 2']],
+          labels: ['Véhicules', 'Piétons', 'Vélos · trottinettes'], bgAt: [6850], color: [185, 194, 208],
+        },
+        // Silhouettes grises 3D de l'image (cadre, point au sol) ; lines = marquage qui passe derrière (gardé au fond).
+        sprites: {
+          car: { rect: [7262, 1140, 222, 220], foot: [7372, 1338] }, // avec son ombre
+          ped: { rect: [7204, 982, 52, 128], foot: [7230, 1104], cut: [[7240, 1072, 20, 40], [7200, 1088, 22, 20]] }, // bandes du passage piéton
+          bike: { rect: [7698, 1258, 116, 196], foot: [7776, 1442], lines: [[[7462, 642], [7847, 1425]]] },
+          ego: { rect: [7196, 1628, 340, 506], foot: [7369, 2085] },
+          carFar: { rect: [7335, 820, 95, 85], foot: [7378, 898] },
+          carLeft: { rect: [7152, 885, 112, 95], foot: [7206, 975], lines: [[[7288, 642], [6808, 1608]]] },
+          scooter: { rect: [7035, 1040, 60, 160], foot: [7062, 1192], lines: [[[7288, 642], [6808, 1608]]] },
+        },
+        // Perspective de la route du panneau (bords qui fuient vers (7375, 466) ; voies de 3,5 m) : X à droite, Z devant (m).
+        projection: { vpx: 7375, vpy: 466, k: 1947, kh: 20640, z0: 14.7, egoZ: -1.95, egoHalfWidth: 1.25, egoRear: 2.6, egoFront: 2.4, minD: 12.2 },
+        clip: [[6806, 592], [7932, 592], [7932, 900], [7757, 2152], [6806, 2152]],
+        spriteFor: { voiture: 'car', camion: 'car', bus: 'car', pieton: 'ped', cycliste: 'bike', trottinette: 'bike', 'deux-roues': 'bike', ego: 'ego' },
+        sizeFor: { camion: 1.2 },
+        synthBike: true, // cycliste composé (buste du piéton d'origine + roue) : voir screenLive.js
+      },
+      // Combiné (encart de la flèche) et affichage tête haute : distance et rue suivante.
+      cluster: { mesh: 'SCREEN_MAIN', textureWidth: 8000, rect: [1640, 225, 470, 520], bg: [16, 22, 28],
+        dist: [1715, 240, 279, 68], distClear: [1665, 228, 420, 96], street: [1660, 690, 395, 39], streetClear: [1645, 676, 460, 64],
+        icon: [1825, 336, 272, 312], streetColor: [191, 201, 210] },
+      hud: { mesh: 'HUD_SURFACE', textureWidth: 1200, rect: [280, 110, 600, 225],
+        dist: [470, 139, 330, 81], distClear: [462, 126, 410, 106], street: [451, 280, 378, 38], streetClear: [440, 268, 435, 62],
+        icon: [282, 116, 190, 218], color: [140, 235, 215], streetColor: [120, 205, 188] },
+    },
+    dash: {
+      speed: {
+        mesh: 'SCREEN_MAIN', textureWidth: 8000, rect: [430, 150, 980, 512],
+        gauge: { cx: 915, cy: 656, r: 480, width: 24, from: 201.5, to: 338.5, max: 150, track: '#283038', fill: '#78D2BE' },
+        digits: { box: [722, 366, 392, 278], height: 262, cx: 917, baseline: 636, color: '#FFFFFF', weight: 300 },
+      },
+      hudSpeed: {
+        mesh: 'HUD_SURFACE', textureWidth: 1200, rect: [905, 128, 220, 140],
+        digits: { box: [925, 138, 176, 124], height: 111, cx: 1010.5, baseline: 255, color: '#FFFFFF', weight: 300, transparent: true },
+      },
+      driveLabel: { mesh: 'SCREEN_MAIN', textureWidth: 8000, rect: [1586, 776, 544, 150], text: 'DRIVE', color: '#78D2BE', capHeight: 58, weight: 600, spacing: 0.22, cx: 1873, cy: 853 },
+      family: "Inter, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif",
+      minIntervalMs: 400, // compteur : au plus 2,5 retouches par seconde (texture 8000 px : coût GPU en casque)
     },
     screens: null,
     status: [], // anneaux bleus RING_LIGHT_VOICE(_CONSOLE) : « allumés en permanence » (inventaire), jamais modifiés
@@ -435,6 +526,89 @@ export async function loadCockpitModel({ core, scene, profile = MODEL_PROFILES.p
     }
   }
 
+  // ---------- volant et manette des clignotants (profile.steering) ----------
+  /** Rotation d'un objet du modèle autour d'un axe passant par un point (repère COCKPIT_ROOT) ; renvoie la rotation. */
+  function rootRotator(obj, pivot, axis) {
+    const restRel = rel(obj);
+    const parentInv = rel(obj.parent).invert();
+    const to = new THREE.Matrix4().makeTranslation(pivot.x, pivot.y, pivot.z);
+    const back = new THREE.Matrix4().makeTranslation(-pivot.x, -pivot.y, -pivot.z);
+    return (rad) => {
+      const R = new THREE.Matrix4().makeRotationAxis(axis, rad);
+      parentInv.clone().multiply(to.clone().multiply(R).multiply(back).multiply(restRel)).decompose(obj.position, obj.quaternion, obj.scale);
+      return R;
+    };
+  }
+  const meshPointsRoot = (mesh) => {
+    const m = rel(mesh);
+    const a = mesh.geometry.attributes.position;
+    return Array.from({ length: a.count }, (_, i) => new THREE.Vector3().fromBufferAttribute(a, i).applyMatrix4(m));
+  };
+  /** Axe de plus faible étendue d'un nuage de points (normale du plan de la jante), par itération de puissance. */
+  function thinAxis(pts) {
+    const c = pts.reduce((a, p) => a.add(p), new THREE.Vector3()).divideScalar(pts.length);
+    const C = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+    for (const p of pts) { const d = [p.x - c.x, p.y - c.y, p.z - c.z]; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) C[i][j] += d[i] * d[j]; }
+    const mul = (M, v) => M.map((r) => r[0] * v[0] + r[1] * v[1] + r[2] * v[2]);
+    const power = (M) => { let v = [0.6, 0.5, 0.62]; for (let k = 0; k < 60; k++) { v = mul(M, v); const n = Math.hypot(...v) || 1; v = v.map((x) => x / n); } return v; };
+    const e1 = power(C);
+    const l1 = mul(C, e1).reduce((a, x, i) => a + x * e1[i], 0);
+    const C2 = C.map((r, i) => r.map((x, j) => x - l1 * e1[i] * e1[j]));
+    const e2 = power(C2);
+    return new THREE.Vector3(...e1).cross(new THREE.Vector3(...e2)).normalize();
+  }
+  const isUnder = (o, parent) => { for (let p = o; p; p = p.parent) if (p === parent) return true; return false; };
+  let steerWheel = null;
+  const st = profile.steering;
+  const wheelNode = st && node(st.wheel);
+  const rim = st && node(st.rim);
+  const meshesIn = (o) => { const out = []; o?.traverse((c) => { if (c.isMesh) out.push(c); }); return out; };
+  if (wheelNode && meshesIn(rim).length) {
+    const pts = meshesIn(rim).flatMap(meshPointsRoot);
+    const pivot = new THREE.Box3().setFromPoints(pts).getCenter(new THREE.Vector3());
+    const axis = thinAxis(pts);
+    const eyeNode = node(profile.eye);
+    const eye = eyeNode ? new THREE.Vector3().setFromMatrixPosition(rel(eyeNode)) : pivot.clone().add(new THREE.Vector3(0, 0.2, 0.5));
+    if (axis.dot(eye.clone().sub(pivot)) < 0) axis.negate(); // axe tourné vers le conducteur
+    const rotate = rootRotator(wheelNode, pivot, axis);
+    // Zones cliquables des commandes du volant : elles suivent la rotation (bouton vocal en plein virage).
+    const riders = Object.entries(bindings).filter(([, b]) => b.mesh && isUnder(b.mesh, wheelNode))
+      .map(([target]) => $(target)).filter(Boolean)
+      .map((el) => ({ el, pos: el.object3D.position.clone(), quat: el.object3D.quaternion.clone() }));
+    const q = new THREE.Quaternion();
+    steerWheel = {
+      riders: riders.length,
+      set(deg) {
+        // + = vers la droite : sens des aiguilles d'une montre vu du conducteur (axe vers lui → angle négatif)
+        const R = rotate((-deg * Math.PI) / 180);
+        q.setFromRotationMatrix(R);
+        for (const r of riders) {
+          r.el.object3D.position.copy(r.pos).sub(pivot).applyQuaternion(q).add(pivot);
+          r.el.object3D.quaternion.copy(q).multiply(r.quat);
+        }
+      },
+    };
+  }
+  let tiltStalk = null;
+  const stalk = st && node(st.stalk);
+  const stalkTip = st && node(st.stalkTip);
+  if (stalk && meshesIn(stalkTip).length) {
+    const pivot = new THREE.Vector3().setFromMatrixPosition(rel(stalk));
+    const tip = new THREE.Box3().setFromPoints(meshesIn(stalkTip).flatMap(meshPointsRoot)).getCenter(new THREE.Vector3());
+    const dir = tip.clone().sub(pivot);
+    const axis = dir.clone().cross(new THREE.Vector3(0, 1, 0)).normalize();
+    // + = manette vers le haut (clignotant droit) : on vérifie le sens sur l'extrémité
+    if (dir.clone().applyAxisAngle(axis, 0.1).y < dir.y) axis.negate();
+    const rotate = rootRotator(stalk, pivot, axis);
+    const rad = ((st.stalkTiltDeg ?? 7) * Math.PI) / 180;
+    tiltStalk = (side) => rotate(side === 'right' ? rad : side === 'left' ? -rad : 0);
+  }
+  let wheelShown = 0;
+  let indicatorSide = null;
+  let promptShown = false;
+  // Extrémité visible de la manette (matériau propre : elle s'éclaire pour le rappel « clignotant »).
+  const promptTips = st?.stalkTip ? meshesIn(node(st.stalkTip)).map((m) => own(m)) : [];
+
   // ---------- alimentation des écrans (démarrage du véhicule) ----------
   const power = profile.power ? screenPower(profile.power) : null;
 
@@ -452,6 +626,12 @@ export async function loadCockpitModel({ core, scene, profile = MODEL_PROFILES.p
       ciMaskLit: { value: names.map((k) => (spec.masks[k].lit ? 1 : 0)) },
       ciMaskOn: { value: names.map(() => 0) },
     };
+    // Clignotants : rectangles des deux flèches, allumés à chaque battement (uniforms seulement).
+    const ind = spec.indicators;
+    const toUv = ([x0, y0, x1, y1]) => new THREE.Vector4(x0 / W, y0 / H, x1 / W, y1 / H);
+    uniforms.ciBlinkRect = { value: ind ? [toUv(ind.left), toUv(ind.right)] : [new THREE.Vector4(), new THREE.Vector4()] };
+    uniforms.ciBlinkOn = { value: [0, 0] };
+    uniforms.ciBlinkColor = { value: new THREE.Color().setRGB(...(ind?.color ?? [0, 1, 0])).multiplyScalar(ind?.gain ?? 1) };
     const previous = mat.onBeforeCompile;
     mat.onBeforeCompile = function (shader, renderer) {
       previous.call(this, shader, renderer);
@@ -461,6 +641,9 @@ export async function loadCockpitModel({ core, scene, profile = MODEL_PROFILES.p
 uniform vec3 ciMaskColor[${n}];
 uniform float ciMaskLit[${n}];
 uniform float ciMaskOn[${n}];
+uniform vec4 ciBlinkRect[2];
+uniform float ciBlinkOn[2];
+uniform vec3 ciBlinkColor;
 void main() {`)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 #ifdef USE_EMISSIVEMAP
@@ -468,6 +651,13 @@ void main() {`)
     vec4 r = ciMaskRect[i];
     if (ciMaskOn[i] > 0.5 && vEmissiveMapUv.x >= r.x && vEmissiveMapUv.x <= r.z && vEmissiveMapUv.y >= r.y && vEmissiveMapUv.y <= r.w)
       totalEmissiveRadiance = emissive * ciMaskColor[i] * ciMaskLit[i];
+  }
+  for (int j = 0; j < 2; j++) {
+    vec4 b = ciBlinkRect[j];
+    if (ciBlinkOn[j] > 0.5 && vEmissiveMapUv.x >= b.x && vEmissiveMapUv.x <= b.z && vEmissiveMapUv.y >= b.y && vEmissiveMapUv.y <= b.w) {
+      float arrow = smoothstep(0.006, 0.025, emissiveColor.g - emissiveColor.r); // pixels verts de la flèche
+      totalEmissiveRadiance = mix(totalEmissiveRadiance, emissive * ciBlinkColor, arrow);
+    }
   }
 #endif`);
     };
@@ -490,6 +680,9 @@ void main() {`)
         emit(driveTT, spec.gear.color, state === 'drive' ? spec.gear.intensity : 0);
       },
       get state() { return current; },
+      /** Flèche du clignotant au combiné : side 'left' | 'right', lit = phase allumée du battement. */
+      setArrow(side, lit) { uniforms.ciBlinkOn.value[side === 'left' ? 0 : 1] = lit ? 1 : 0; },
+      get arrows() { return { left: uniforms.ciBlinkOn.value[0] === 1, right: uniforms.ciBlinkOn.value[1] === 1 }; },
       get masks() { return Object.fromEntries(names.map((k, i) => [k, uniforms.ciMaskOn.value[i] === 1])); },
     };
   }
@@ -645,6 +838,173 @@ void main() {`)
   }
   setAssistantActivity(); // le fichier montre l'état actif : au repos, l'IA n'est pas en échange
 
+  // ---------- vitesse et inscription DRIVE, réécrites dans les textures (profile.dash) ----------
+  /** Zone d'une texture d'écran redessinable : pixels d'origine gardés, dessin par-dessus, copie partielle (texSubImage2D). */
+  function texturePainter(spec) {
+    const found = screenTextures(spec);
+    if (!found) return null;
+    const [x, y, w, h] = spec.rect;
+    const at = new THREE.Vector2(x, y);
+    const layers = found.textures.map((t) => {
+      const base = Object.assign(document.createElement('canvas'), { width: w, height: h });
+      base.getContext('2d', { willReadFrequently: true }).drawImage(t.image, x, y, w, h, 0, 0, w, h);
+      const work = Object.assign(document.createElement('canvas'), { width: w, height: h });
+      return { t, base, work, source: new THREE.Texture(work) };
+    });
+    return {
+      rect: spec.rect,
+      layers,
+      paint(draw) {
+        for (const L of layers) {
+          const g = L.work.getContext('2d');
+          g.clearRect(0, 0, w, h);
+          g.drawImage(L.base, 0, 0);
+          g.save();
+          g.translate(-x, -y); // dessin en coordonnées de l'image complète
+          draw(g, L);
+          g.restore();
+          found.renderer.copyTextureToTexture(L.source, L.t, null, at);
+        }
+      },
+    };
+  }
+  const dash = profile.dash;
+  const font = (weight, px) => `${weight} ${px}px ${dash.family}`;
+  /** Taille de police qui donne aux chiffres la hauteur voulue (mesurée sur « 0 »). */
+  function digitFont(g, weight, height) {
+    g.font = font(weight, 100);
+    const m = g.measureText('0');
+    return font(weight, (100 * height) / (m.actualBoundingBoxAscent + m.actualBoundingBoxDescent || 72));
+  }
+  function drawDigits(g, L, d, text, [rx, ry]) {
+    const [bx, by, bw, bh] = d.box;
+    if (d.transparent) g.clearRect(bx, by, bw, bh);
+    else {
+      // Fond repris ligne par ligne juste à gauche des chiffres (léger dégradé de l'écran) : aucun rectangle visible.
+      const col = L.base.getContext('2d', { willReadFrequently: true }).getImageData(bx - rx - 6, by - ry, 1, bh).data;
+      for (let i = 0; i < bh; i += 1) { g.fillStyle = `rgb(${col[i * 4]},${col[i * 4 + 1]},${col[i * 4 + 2]})`; g.fillRect(bx, by + i, bw, 1); }
+    }
+    g.font = digitFont(g, d.weight, d.height);
+    g.fillStyle = d.color;
+    g.textAlign = 'center';
+    g.textBaseline = 'alphabetic';
+    g.fillText(text, d.cx, d.baseline);
+  }
+  const speedPainter = dash ? texturePainter(dash.speed) : null;
+  const hudPainter = dash ? texturePainter(dash.hudSpeed) : null;
+  const drivePainter = dash ? texturePainter(dash.driveLabel) : null;
+  function paintSpeed(kmh) {
+    const v = String(Math.max(0, Math.round(kmh)));
+    speedPainter?.paint((g, L) => {
+      const a = dash.speed.gauge;
+      const rad = (deg) => (deg * Math.PI) / 180;
+      g.lineCap = 'round';
+      g.lineWidth = a.width + 2; // couvre le remplissage d'origine (et son anticrénelage)
+      g.strokeStyle = a.track;
+      g.beginPath(); g.arc(a.cx, a.cy, a.r, rad(a.from), rad(a.to)); g.stroke();
+      const k = Math.min(1, Number(v) / a.max);
+      if (k > 0) {
+        g.lineWidth = a.width;
+        g.strokeStyle = a.fill;
+        g.beginPath(); g.arc(a.cx, a.cy, a.r, rad(a.from), rad(a.from + (a.to - a.from) * k)); g.stroke();
+      }
+      drawDigits(g, L, dash.speed.digits, v, dash.speed.rect);
+    });
+    hudPainter?.paint((g) => {
+      const d = dash.hudSpeed.digits;
+      g.clearRect(...d.box);
+      g.font = digitFont(g, d.weight, d.height);
+      g.fillStyle = d.color;
+      g.textAlign = 'center';
+      g.fillText(v, d.cx, d.baseline);
+    });
+  }
+  // Compteur : au plus une retouche toutes les minIntervalMs (la dernière valeur demandée est toujours affichée).
+  let speedShown = null;
+  let speedWanted = 0;
+  let speedTimer = null;
+  let speedLast = 0;
+  function setSpeed(kmh) {
+    speedWanted = Math.max(0, Math.round(kmh));
+    if (speedWanted === speedShown || speedTimer) return;
+    const wait = Math.max(0, (dash?.minIntervalMs ?? 0) - (performance.now() - speedLast));
+    speedTimer = setTimeout(() => {
+      speedTimer = null;
+      speedLast = performance.now();
+      if (speedWanted === speedShown) return;
+      speedShown = speedWanted;
+      paintSpeed(speedShown);
+    }, wait);
+  }
+  if (speedPainter || hudPainter) { speedShown = 0; paintSpeed(0); } // à l'arrêt au chargement (la texture montre « 50 »)
+  let driveShown = false;
+  function setDriveLabel(on) {
+    if (!drivePainter || on === driveShown) return;
+    driveShown = on;
+    const d = dash.driveLabel;
+    drivePainter.paint((g) => {
+      if (!on) return; // pixels d'origine
+      g.font = font(d.weight, 100);
+      const m = g.measureText('D');
+      g.font = font(d.weight, (100 * d.capHeight) / (m.actualBoundingBoxAscent || 72));
+      if ('letterSpacing' in g) g.letterSpacing = `${(d.spacing * d.capHeight).toFixed(1)}px`;
+      g.fillStyle = d.color;
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText(d.text, d.cx, d.cy);
+    });
+  }
+
+  // ---------- écran central vivant : GPS et Détection 360° (profile.live, src/ui/screenLive.js) ----------
+  let live = null;
+  let navPainters = null;
+  if (profile.live) {
+    const found = screenTextures({ mesh: 'SCREEN_MAIN', textureWidth: profile.live.textureSize[0] });
+    const screenMeshNode = node('SCREEN_MAIN');
+    if (found && screenMeshNode?.isMesh) {
+      try {
+        live = createScreenLive({ THREE, mesh: screenMeshNode, rel, eye, image: found.textures[0].image, darken: darkenDetection,
+          spec: profile.live, texts: core.content.route?.labels ?? { arrive: 'Arrivée', now: 'Maintenant' } });
+        for (const m of live.meshes) rootEl.object3D.add(m);
+      } catch (err) { console.warn('[écran vivant]', err); live = null; }
+    }
+    // Combiné et tête haute : retouches de texture (rares : la distance change par paliers de 10 m).
+    navPainters = { cluster: texturePainter(profile.live.cluster), hud: texturePainter(profile.live.hud) };
+  }
+  let navKey = '';
+  function setNavText(nav) {
+    const key = [nav.distLabel, nav.next, nav.turn].join('|');
+    if (!navPainters || key === navKey) return;
+    navKey = key;
+    const fit = (g, weight, ref, w) => { g.font = font(weight, 100); g.font = font(weight, (100 * w) / g.measureText(ref).width); };
+    const write = (g, spec, rgbc, align) => (box, clear, text, weight, ref) => {
+      if (spec.bg) { g.fillStyle = `rgb(${spec.bg.join(',')})`; g.fillRect(...clear); } else g.clearRect(...clear);
+      fit(g, weight, ref, box[2]);
+      g.fillStyle = `rgb(${rgbc.join(',')})`;
+      g.textAlign = align;
+      g.textBaseline = 'alphabetic';
+      g.fillText(text, align === 'center' ? box[0] + box[2] / 2 : box[0], box[1] + box[3], clear[2] - 6);
+    };
+    const straight = (g, [x, y, w, h], color) => {
+      g.fillStyle = color;
+      const cx = x + w / 2; const bw = w * 0.2;
+      g.fillRect(cx - bw / 2, y + h * 0.34, bw, h * 0.62);
+      g.beginPath(); g.moveTo(cx, y + h * 0.06); g.lineTo(cx + w * 0.4, y + h * 0.42); g.lineTo(cx - w * 0.4, y + h * 0.42); g.closePath(); g.fill();
+    };
+    const c = profile.live.cluster;
+    navPainters.cluster?.paint((g) => {
+      write(g, c, [255, 255, 255], 'center')(c.dist, c.distClear, nav.distLabel, 700, '350 m');
+      write(g, c, c.streetColor, 'center')(c.street, c.streetClear, nav.next, 400, 'Rue des Tilleuls');
+      if (nav.turn === 'arrive') { g.fillStyle = `rgb(${c.bg.join(',')})`; g.fillRect(...c.icon); straight(g, c.icon, '#FFFFFF'); }
+    });
+    const h = profile.live.hud;
+    navPainters.hud?.paint((g) => {
+      write(g, h, h.color, 'left')(h.dist, h.distClear, nav.distLabel, 700, '250 m');
+      write(g, h, h.streetColor, 'left')(h.street, h.streetClear, nav.next, 400, 'Rue des Tilleuls');
+      if (nav.turn === 'arrive') { g.clearRect(...h.icon); straight(g, h.icon, `rgb(${h.color.join(',')})`); }
+    });
+  }
+
   // ---------- bande LED : segments en 3 régions ----------
   const segs = [];
   const names = profile.led.names ?? Array.from({ length: 30 }, (_, i) => `${profile.led.prefix}${String(i + 1).padStart(2, '0')}`);
@@ -664,8 +1024,18 @@ void main() {`)
     ledRegions = { left: segs.slice(0, third), center: segs.slice(third, 2 * third), right: segs.slice(2 * third) };
   }
   // Zones latérales (prolongements le long des vitres), en plus des trois zones du pare-brise.
+  // Ordre le long de la bande (pour le glissement du repère lumineux) : l'extrême gauche va de l'arrière de la vitre
+  // vers le pare-brise, l'extrême droite du pare-brise vers l'arrière (géométrie figée : on mesure les centres).
+  const centerOf = (m) => new THREE.Box3().setFromObject(m).getCenter(new THREE.Vector3());
   for (const [zone, list] of Object.entries(profile.led.sides ?? {})) {
-    ledRegions[zone] = list.map(node).filter((m) => m?.isMesh).map((m) => { own(m); m.castShadow = false; return m; });
+    const meshes = list.map(node).filter((m) => m?.isMesh).map((m) => { own(m); m.castShadow = false; return m; });
+    const anchor = zone === 'farLeft' ? segs[0] : segs[segs.length - 1];
+    if (anchor) {
+      const a = centerOf(anchor);
+      const d = new Map(meshes.map((m) => [m, centerOf(m).distanceTo(a)]));
+      meshes.sort((m1, m2) => (zone === 'farLeft' ? d.get(m2) - d.get(m1) : d.get(m1) - d.get(m2)));
+    }
+    ledRegions[zone] = meshes;
   }
 
   // Ombres : calculées UNE fois (cockpit statique).
@@ -730,7 +1100,38 @@ void main() {`)
     /** Nombre de retouches permanentes appliquées à l'image de l'écran (panneau Détection…). */
     screenPatched,
     /** Écrans selon le démarrage du véhicule : 'off' | 'started' | 'drive' (src/drive.js). */
-    setPower: (state) => power?.set(state),
+    setPower: (state) => { power?.set(state); setDriveLabel(state === 'drive'); live?.setPower(state); },
+    /** Écran central vivant : GPS (nav : src/navigation.js) et Détection 360° (src/detection.js), surlignage LED. */
+    setLive({ nav, detection, highlight }) {
+      let drawn = false;
+      if (nav) { setNavText(nav); drawn = live?.drawMap(nav) || drawn; }
+      if (detection) drawn = live?.drawDetection(detection, highlight) || drawn;
+      return drawn;
+    },
+    get live() { return live ? { ...live.ready, power: live.power } : null; },
+    /** Vitesse affichée au combiné (chiffres + arc) et dans l'affichage tête haute (src/speed.js). */
+    setSpeed,
+    /** Volant : angle en degrés (+ = vers la droite). */
+    setSteering(deg) { wheelShown = deg; steerWheel?.set(deg); },
+    get steering() { return steerWheel ? { deg: wheelShown, riders: steerWheel.riders } : null; },
+    /** Clignotant : manette inclinée ('left' | 'right' | null) ; flèche du combiné allumée à chaque battement. */
+    setIndicator(side) { indicatorSide = side; tiltStalk?.(side); if (!side) { power?.setArrow('left', false); power?.setArrow('right', false); } },
+    setIndicatorLamp(side, lit) { power?.setArrow(side, lit); },
+    /** Rappel « clignotant à mettre » : flèche du combiné allumée fixe + zone d'éclairage de la manette en vert fixe
+     *  (la flèche du combiné est en grande partie cachée par la jante depuis le siège : la manette montre où agir). */
+    setIndicatorPrompt(side, on) {
+      power?.setArrow(side, on);
+      // Zones d'éclairage de la manette (cachées par le volant depuis le siège) + son extrémité, seule partie visible
+      // à gauche de la jante, et celle que l'on clique.
+      const halos = [...(bindings[st?.stalkTarget ?? 'CTRL_STALK_LEFT']?.halos ?? []), ...promptTips];
+      const c = st?.promptColor ?? '#1FE070';
+      for (const h of halos) glow(h, on ? c : '#000000', on ? (st?.promptIntensity ?? 3) : 0);
+      promptShown = on;
+    },
+    get indicatorPrompt() { return promptShown; },
+    get indicator() { return { side: indicatorSide, arrows: power?.arrows ?? null }; },
+    get speedShown() { return speedShown; },
+    get driveLabel() { return drivePainter ? driveShown : null; },
     get power() { return power?.state ?? null; },
     get powerMasks() { return power?.masks ?? null; },
     /** Commandes de l'inventaire rattachées au modèle, et celles introuvables dans le modèle (journal). */

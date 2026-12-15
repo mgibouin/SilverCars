@@ -165,6 +165,175 @@ Le test dans le navigateur mesure la position « antibrouillards avant » sur la
 - **VIK :** quand le studio refuse le démarrage, l'explication apparaît dans le panneau expérimentateur (état VIK). Le cockpit n'affiche aucun texte.
 - **Combiné et affichage tête haute :** ils font partie de la texture du modèle et sont statiques. Le combiné montre « D » et 50 km/h, même véhicule à l'arrêt.
 
+## Bande LED pilotée par la vidéo (demande de l'équipe, 14/12/2026)
+
+**Analyse de la vidéo.** La vidéo « video interactions finale(1).mp4 » a été analysée image par image :
+- planches avant, côtés et arrière toutes les 0,5 s ;
+- vérification à l'instant précis sur les moments clés ;
+- indice de vitesse calculé sur la chaussée, pour repérer les freinages et les arrêts.
+
+Bilan : 12 situations. Ce sont des piétons qui traversent ou marchent sur la chaussée, un cycliste qui double au ras de la portière, des voitures qui coupent la voie ou freinent devant, et un fourgon au carrefour. Elles sont listées dans `src/content/ledTimeline.fr.js`, une ligne par phase (début, fin, zone, niveau, direction, distance, perception). Ce fichier est modifiable par l'équipe.
+- **Les niveaux sont des propositions à valider.**
+- Deux coupes de montage, à 59,6 s et 85,44 s : aucune alerte ne les traverse.
+- L'équipe de tournage n'est pas comptée.
+
+**Règles de rendu** (`src/ledTimeline.js`, `src/led.js`, `src/ledSound.js`) :
+- **Une seule zone à la fois.** À chaque instant, la bande montre le danger le plus grave, puis à gravité égale le moins perçu (latéral/caché, puis périphérique, puis central), puis le plus proche. Anti-clignotement : un changement de moins de 0,8 s est ignoré, sauf s'il est plus grave.
+- **Repère central.** Il reste allumé en vert-turquoise tant que la voiture est démarrée et qu'il ne se passe rien. Au danger, il glisse en environ 0,25 s vers la zone du danger, en passant du jaune à l'orange puis au rouge (fondu), puis il revient au centre.
+- **Son.** Des bips synthétisés, sans fichier. Ils sont plus rapides, plus aigus et plus forts avec la gravité, et sont placés du côté du danger (panoramique). Le son n'est autorisé qu'après un premier geste : clic, entrée dans le casque ou appui sur une commande.
+- **Temps de réaction** (`reactionS: 1.0`). Chaque aggravation (passage à Grave ou à Très grave) est annoncée 1 s plus tôt que dans la vidéo, sans changer la zone et jamais avant l'apparition de l'usager.
+- **Suivi de la vidéo.** La bande suit le temps réel de la lecture (pause, retour en arrière, changement de qualité). Elle s'éteint quand la vidéo s'arrête ou que la voiture est coupée.
+- **Panneau.** Le bouton « Mode : automatique (vidéo) / manuel » bascule le pilotage ; un appui sur la grille passe en manuel. Le bouton « Son : activé / coupé » coupe ou rétablit les bips.
+
+Les réglages se trouvent dans `src/content/led.fr.js` : couleurs, intensités, sons, repère, vitesse de glissement, panoramique.
+
+## Écran central vivant : GPS et Détection 360° (demande de l'équipe, 15/12/2026)
+
+L'interface reste **celle de l'écran du modèle**. Chaque bloc est redessiné à partir des pixels d'origine de `screen_continu_v29.png`, puis affiché sur une fine surface posée exactement sur l'écran. Cette surface utilise le même matériau, donc les mêmes reflets et la même intensité, et l'étalonnage du casque s'y applique.
+
+Le code est dans `src/ui/screenLive.js`, et les mesures en pixels dans `cockpitModel.js` > `live`.
+
+### GPS
+Itinéraire : `src/content/route.fr.js`. Calcul : `src/navigation.js`.
+- **Étapes :** l'itinéraire suit le trajet réel de la vidéo. Rue Principale, puis virage à droite à 36,4 s ; Rue des Tilleuls, puis virage à droite au STOP à 85,6 s ; enfin la rue le long du parc, jusqu'à l'arrivée à la fin de la vidéo. Les deux virages sont ceux mesurés pour le volant.
+- **Distances :** elles sont intégrées à partir de la vitesse mesurée, soit environ 186 m au total. La distance au virage décompte en roulant et reste fixe à l'arrêt. Elle est arrondie comme sur un vrai GPS : 10 m sous 100 m, 50 m au-delà, « Maintenant » sous 8 m.
+- **Carte :**
+  - le tracé d'origine est effacé puis redessiné, en gris pour la partie parcourue et en turquoise pour le reste ;
+  - la flèche de position avance sur le tracé et suit son orientation ;
+  - le tracé se prolonge par la Rue des Tilleuls puis la rue le long du parc, jusqu'à l'épingle d'arrivée, reprise de la Vue du trajet ;
+  - l'étiquette « Rue des Tilleuls » reste lisible par-dessus le tracé.
+- **Encart de consigne :** il affiche la distance et la rue suivante ; sur la dernière étape, une flèche droite et « Arrivée ».
+- **Vue du trajet :** elle montre la progression (ligne et point) et l'en-tête « Arrivée 16:44 · N m ».
+- **Combiné et affichage tête haute :** ils affichent la même consigne. Ils sont retouchés dans leurs textures seulement quand l'affichage change.
+
+### Détection 360°
+Pistes : `src/content/detection.fr.js`. Calcul : `src/detection.js`.
+- **Usagers montrés :** tous les usagers repérés dans la vidéo, y compris ceux qui ne méritent pas d'alerte LED. Chacun est placé à sa distance et sur son côté, dans la perspective de la route du panneau (point de fuite et voies de 3,5 m mesurés sur l'image).
+- **Silhouettes :** ce sont les silhouettes grises 3D de l'image d'origine, découpées au chargement : véhicule, piéton, notre voiture. Le cycliste est composé du buste du piéton d'origine sur une roue, car le cycliste de l'image ne se détache pas proprement de son ombre. Les silhouettes d'origine sont effacées du sol.
+- **Compteurs :** l'en-tête compte les véhicules, les piétons, les vélos et trottinettes.
+- **Surlignage :** l'usager signalé par la bande LED est entouré de la couleur de son alerte.
+
+### Rendu et performance
+- Le panneau de détection est mis à jour 10 fois par seconde au plus, le GPS environ 3 fois par seconde, et seulement quand quelque chose change.
+- Les toiles sont à 40 % de la résolution d'origine, encore environ 4 fois plus fines que ce que l'œil distingue à cette distance.
+- La grande texture de l'écran n'est jamais retouchée en continu.
+
+**Alimentation.** Voiture éteinte : rien. Au parking : panneau de détection seulement, la carte étant éteinte comme avant. En Drive : tout.
+
+## Moins d'alertes, volant et clignotants (retour de l'équipe, 14/12/2026)
+
+### Clignotant à mettre soi-même (décision de l'équipe, 15/12/2026)
+**Situation.** Dans une seule situation de la vidéo, le clignotant ne part pas tout seul : à 68 s, la voiture est arrêtée derrière le véhicule qui a pilé (environ 4,3 s immobile), puis elle déboîte à gauche. C'est la plus longue fenêtre avant de tourner, et la voiture est à l'arrêt : cliquer n'y présente aucun danger. Réglages : `MANUAL_INDICATOR` dans `src/content/car.fr.js`.
+
+**Déroulé.**
+- **67,0 s, rappel :**
+  - la flèche gauche du combiné s'allume fixe ;
+  - l'extrémité de la manette gauche s'éclaire en vert. C'est la seule partie de la manette visible à gauche de la jante depuis le siège, et celle que l'on clique ; la flèche du combiné est en grande partie cachée par la jante ;
+  - un petit son de rappel retentit (deux notes douces, distinctes du tic-tac).
+- **70,6 s,** juste avant de tourner le volant : si le clignotant n'est pas mis, la vidéo attend, et le rappel sonore se répète toutes les 3 s.
+- **Clic sur la manette gauche :** le clignotant gauche bat (flèche et tic-tac) jusqu'au retour du volant, et la vidéo repart si elle attendait.
+
+Le reste du trajet ne change pas : les autres clignotants restent automatiques, y compris celui pour se rabattre juste après.
+
+**Journal.**
+- `indicator.prompt` : rappel, puis attente de la vidéo.
+- `indicator.manual` : délai entre le rappel et le clic (`delayMs`) et durée d'attente de la vidéo (`videoWaitedMs`).
+
+**Vue spectateur.** Le déroulé s'y reproduit : rappel, attente de la vidéo, puis reprise au clic du casque.
+
+### Bande LED : alertes inutiles retirées
+- **Alertes supprimées**, car sans danger réel :
+  - le passage piéton avec STOP à 84 s, où il ne se passe rien ;
+  - le fourgon aperçu 0,9 s avant la coupe de 85,4 s ;
+  - le cycliste à 25 m à 19 s ;
+  - la voiture qui tourne au loin à 58 s.
+- **Voiture arrêtée = danger perçu** (`releaseOnStop` dans `src/content/ledTimeline.fr.js`). Dès que la voiture est arrêtée depuis 0,5 s, d'après la vitesse mesurée, l'alerte en cours se tait et la bande revient au repère vert. On ne suit plus la traversée du piéton ni la voiture qui tourne en nous frôlant. Après le redémarrage, seule une suite au moins **Grave** revient, par exemple le dépassement serré de la voiture arrêtée à 71 s.
+- **Anti-clignotement :** un passage plus grave mais trop bref pour être lu (moins de 0,27 s) est fondu dans la plage précédente.
+
+### Volant et clignotants
+Données : `tools/build-steering.mjs`, lancé par `npm run steering` après `npm run speed`. Il produit `src/content/steering.data.js`.
+
+**Mesure.** La rotation de la voiture vient du glissement horizontal du décor à l'horizon : valeur médiane de centaines de points suivis, bruit de caméra filtré. Résultat : virage à droite à 36–39 s ; écart à gauche puis retour à droite à 70,5–74 s, pour contourner la voiture arrêtée ; virage à droite au STOP à 85–88 s.
+
+**Volant.** L'angle suit le modèle géométrique d'une voiture : empattement 2,6 m, démultiplication 14, butée 450°, rotation au plus 450°/s. Tout le groupe `STEERING_WHEEL` tourne autour de l'axe de la jante, calculé sur sa géométrie. Les zones cliquables des commandes du volant suivent la rotation : le bouton vocal reste utilisable en plein virage.
+
+**Clignotants.** Ils s'allument environ 3 s avant le virage et s'éteignent au retour du volant :
+- droite 33,5–40,25 s, pendant l'attente du passage de la voiture puis le virage ;
+- gauche 68,25–72,25 s, pour déboîter ;
+- droite 72,25–74,25 s, pour se rabattre ;
+- droite 82,5–88,75 s, au STOP.
+
+Ils battent à environ 90 par minute :
+- la flèche du combiné s'allume en vert vif, par le shader de l'écran, sans retouche de texture ;
+- un « tic-tac » de relais est synthétisé (volume : `indicatorVolume` dans `src/content/car.fr.js`) ;
+- la manette gauche s'incline vers le haut pour la droite, vers le bas pour la gauche.
+
+**Pause et arrêt.** En pause, volant et clignotant restent figés avec l'image. Voiture coupée ou au parking : volant droit, clignotants éteints.
+
+## Sons du véhicule, DRIVE et vitesse (demande de l'équipe, 14/12/2026)
+
+### Sons
+Ils sont synthétisés dans `src/carSounds.js` : aucun fichier, aucun son existant copié. Ils sont pensés pour une voiture électrique, donc sans moteur thermique :
+- **Start & Stop** (voiture éteinte → démarrée) : mise sous tension feutrée (≈ 1,2 s), puis carillon « prêt » en deux notes ;
+- **levier sur D** : clic du sélecteur, puis deux notes brèves montantes.
+
+Réglages (activation, volume) : `src/content/car.fr.js`. La bande LED et le véhicule partagent un seul contexte audio. Sur l'écran spectateur, les sons sont aussi joués, sauf pendant le rattrapage d'une séance en cours.
+
+### DRIVE et vitesse
+Ils sont réécrits dans les textures du modèle (`screen_continu_v29.png`, `screen_hud.png`), sans aucun objet posé par-dessus les écrans :
+- **DRIVE**, en turquoise, sous la carte de la flèche du combiné, à hauteur de P R N D, tant que le levier est sur D ;
+- **vitesse** au combiné (chiffres, et arc de 0 à 150 km/h) et dans l'affichage tête haute. Elle vaut 0 voiture éteinte, au parking et pendant l'arrêt de 5 s, puis la vitesse mesurée à chaque instant de la vidéo. En pause, la dernière valeur reste affichée.
+
+Pour ménager le casque, le compteur est retouché au plus 2,5 fois par seconde : la texture fait 8000 px, et chaque retouche recalcule ses niveaux de détail.
+
+### Mesure de la vitesse
+Script `tools/build-speed.mjs`, à relancer par `npm run speed` si la vidéo change ; il produit `src/content/speed.data.js`. Il n'y a pas de GPS dans la vidéo :
+- l'outil suit le glissement du bitume, environ 2 m devant la caméra, sur des centaines de points par image ;
+- il retient la valeur médiane, ce qui neutralise un piéton ou une voiture qui passe dans le champ ;
+- il convertit ce glissement en mètres grâce à la hauteur de la caméra (1,35 m).
+
+Résultat : environ 10 à 12 km/h en croisière, au plus 14 km/h, précision ≈ ±25 %. On retrouve des arrêts complets à 23–27 s, 33–35 s, 66–70 s et 93–97 s, exactement aux dangers repérés. C'est la vitesse réelle du tournage, cohérente avec le défilement vu dans le casque. Le réglage `scale` de l'outil permet d'afficher plus vite, au prix de cette cohérence.
+
+## Vue spectateur pour les présentations (demande de l'équipe, 14/12/2026)
+
+Le public voit en temps réel, sur le vidéoprojecteur, ce que la personne voit et fait dans le casque.
+
+### Mode d'emploi
+1. Sur le PC, lancer `npm run serve:lan` comme d'habitude. Le terminal affiche deux adresses : celle du casque et celle de la **vue spectateur** (`…/prototype-starter/?spectateur&k=…`).
+2. Sur le PC relié au vidéoprojecteur, ouvrir l'adresse spectateur dans Chrome ou Edge, puis appuyer sur **F11** pour passer en plein écran. Ce peut être le même PC que le serveur, ou un autre PC du même réseau.
+3. Cliquer une fois sur l'encart « Vue spectateur » en haut à droite. Ce clic active le son de la bande LED sur le PC ; les navigateurs exigent un geste avant de jouer un son.
+4. Dans le casque, ouvrir l'adresse habituelle et entrer en VR. Le bandeau du spectateur passe à « ● En direct du casque (VR) ».
+
+### Fonctionnement
+- Ce n'est **pas une recopie d'écran**. Le casque envoie au serveur ses actions (appuis, Start & Stop, levier, ce que déclenche VIK), l'état affiché par VIK, la pose de sa tête et de ses manettes, et le temps de la vidéo. Le PC redessine la même scène en pleine résolution.
+- **Commandes.** Les actions sont rejouées avec leur heure d'origine : l'anti-rebond donne exactement les mêmes décisions que dans le casque, et les écrans, voyants, guidages bleus de VIK, démarrage et bande LED réagissent pareil.
+- **Caméra.** Elle suit la tête du casque, avec un léger lissage (60 ms) pour le confort du public. Les rayons des manettes sont tracés jusqu'au point visé.
+- **Vidéo 360°.** Elle est recalée en continu : un écart de moins de 0,4 s est corrigé en douceur, au-delà la vidéo saute directement au bon instant. Le calage de projection réglé dans le casque est repris.
+- **Arrivée en retard.** Un spectateur ouvert en cours de séance rattrape l'état exact. Si la page du casque est rechargée, le spectateur repart de zéro, sans se recharger lui-même.
+- **Plusieurs pages ouvertes.** Si la page du PC et celle du casque sont ouvertes en même temps, le spectateur suit **celle qui est en VR**. Pour qu'une page ne diffuse pas, ajouter `&diffusion=off` à son adresse.
+
+### Ce qui n'est pas transmis
+- La **voix de VIK** et les paroles de la personne : on les entend par le casque (ou par la diffusion Meta, option 1).
+- Les **transcriptions** : le spectateur voit l'état de VIK (écoute, parle), pas les textes.
+- Les **mains** suivies sans manette.
+
+Rien n'est enregistré : le serveur garde l'historique de la séance en mémoire uniquement, pour le rattrapage.
+
+### Réglages par l'adresse
+- `&fov=75` : champ de vision vertical, en degrés.
+- `&lissage=60` : lissage des mouvements de tête, en ms ; `0` pour aucun lissage.
+- `&infos=off` : sans bandeau. La touche **H** affiche ou masque le bandeau.
+
+### Vérification
+`npm run spectator-check` ouvre deux navigateurs, l'un comme casque, l'autre comme spectateur, et contrôle :
+- la caméra : moins de 0,1° d'écart ;
+- les commandes et le guidage ;
+- la vidéo : 0,05 s d'écart après un saut ;
+- la bande LED ;
+- le rattrapage d'un spectateur en retard et le rechargement du casque.
+
+Captures : `test-output/13a-casque.png` et `13b-spectateur.png`. Reste à confirmer en casque réel : la pose de la tête **en VR**, que l'essai sans casque ne peut pas simuler.
+
 ## Vérifications
 
 `npm test` : 121/121. `npm run smoke` : 94/94. Le test dans le navigateur vérifie :

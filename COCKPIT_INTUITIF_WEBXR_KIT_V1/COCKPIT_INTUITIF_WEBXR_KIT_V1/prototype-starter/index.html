@@ -104,7 +104,11 @@
         <label class="field inline">Cap <input type="range" id="env-yaw" min="-30" max="30" step="1"/> <output id="env-yaw-v"></output>°</label>
         <button type="button" id="env-proj-reset">Valeurs par défaut</button>
       </div>
-      <h2>Bande LED <small>allumage manuel par zone (réglages : src/content/led.fr.js)</small></h2>
+      <h2>Bande LED <small>dangers de la vidéo ou allumage manuel (réglages : src/content/led.fr.js, ledTimeline.fr.js)</small></h2>
+      <div class="row">
+        <button type="button" id="led-mode" class="led-mode" title="Automatique : la bande suit les dangers repérés dans la vidéo. Un appui sur la grille passe en manuel.">Mode : automatique (vidéo)</button>
+        <button type="button" id="led-sound" class="led-mode" title="Bips de la bande LED (plus rapides, plus aigus et plus forts avec la gravité ; du côté du danger).">Son : activé</button>
+      </div>
       <!-- Grille zone × niveau, générée par src/ui/labPanel.js depuis content.ledAlerts (Attention, Grave, Très grave). -->
       <div id="led-alerts" class="led-grid"></div>
       <div class="row">
@@ -125,6 +129,18 @@
     <details class="keys"><summary>Raccourcis clavier</summary><ul id="key-list"></ul></details>
   </main>
   <button type="button" id="lab-reopen" class="reopen" data-lab="toggle-panel" hidden>Panneau (L)</button>
+
+  <!-- Vue spectateur (?spectateur, src/spectator/viewer.js) : bandeau pour le public, masquable avec H. -->
+  <div id="spectator-hud" class="sp-hud" hidden aria-live="polite">
+    <span id="sp-status" class="sp-status">Connexion au serveur…</span>
+    <span id="sp-agent" class="sp-agent">Assistant</span>
+    <span id="sp-danger" class="sp-danger" hidden></span>
+    <span id="sp-time" class="sp-time"></span>
+  </div>
+  <button type="button" id="spectator-start" class="sp-start" hidden>
+    <strong>Vue spectateur</strong>
+    <span>Cliquer pour activer le son de la bande LED · F11 : plein écran · H : bandeau</span>
+  </button>
 
   <!-- ============ SCÈNE 3D ============
        Contrat §09 : 1 unité = 1 m ; +Y haut ; avant du véhicule vers -Z ; +X à droite du conducteur.

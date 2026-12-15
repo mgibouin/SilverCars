@@ -19,6 +19,7 @@ import { stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { acceptWebSocket } from './ws-lite.mjs';
+import { createSpectatorHub } from './spectatorHub.mjs';
 import { ensureCert, lanAddresses } from './cert.mjs';
 
 export const KIT_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -134,6 +135,10 @@ export function startServer({ port = 8000, host = '127.0.0.1', root = KIT_ROOT, 
         req.on('close', () => osc.clients.delete(res));
         return;
       }
+      if (url.pathname === '/spectator/status') {
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+        return res.end(JSON.stringify(spectators.stats));
+      }
       if (url.pathname === '/bridge/status') {
         res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
         return res.end(JSON.stringify({ oscPort: osc.port, oscError: osc.error, agent: agentFile ? path.basename(agentFile) : null, relay: '/vik/events', network: Boolean(token) }));
@@ -189,9 +194,23 @@ export function startServer({ port = 8000, host = '127.0.0.1', root = KIT_ROOT, 
 
   const server = tls ? https.createServer({ key: tls.key, cert: tls.cert }, handler) : http.createServer(handler);
 
+  // Vue spectateur : le casque diffuse, l'ordinateur du vidéoprojecteur rejoue (tools/spectatorHub.mjs).
+  const spectators = createSpectatorHub();
+
   // Relais WebSocket page ↔ studio VIK : une connexion VIK par page ouverte.
   server.on('upgrade', (req, socket) => {
     const url = new URL(req.url, 'http://localhost');
+    if (url.pathname === '/spectator/ws' && authorized(req, url)) {
+      const role = url.searchParams.get('role') === 'viewer' ? 'viewer' : 'source';
+      let conn = null;
+      conn = acceptWebSocket(req, socket, {
+        onText: (text) => { if (role === 'source') spectators.fromSource(conn, text); },
+        onClose: () => { if (role === 'source') spectators.removeSource(conn); else spectators.removeViewer(conn); },
+      });
+      if (role === 'source') spectators.addSource(conn); else spectators.addViewer(conn);
+      if (!quiet) console.log(`Vue spectateur : ${role === 'source' ? 'casque / page diffusée' : 'écran spectateur'} connecté (${req.socket.remoteAddress})`);
+      return;
+    }
     if (url.pathname !== '/vik/events' || !authorized(req, url)) {
       socket.end('HTTP/1.1 403 Forbidden\r\n\r\n');
       return;
@@ -250,11 +269,13 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
     .then(({ url, osc, agentFile, token }) => {
       const common = `  Script de l'agent : ${agentFile ?? 'aucun .vik.json trouvé (VIK_AGENT=chemin)'}\n  Relais VIK : page → /vik/events → ${process.env.VIK_URL ?? 'ws://127.0.0.1:8790/events'} (studio VIK ouvert sur ce PC)\n  Relais OSC : ${osc.port ? `udp 127.0.0.1:${osc.port} → page` : `inactif (${osc.error ?? 'OSC_IN=off'})`}\n  Arrêt : Ctrl+C\n`;
       if (!lan) {
-        console.log(`\nCockpit intuitif — serveur local (ce PC)\n  Ouvrir : ${url}   (agent VIK automatique si le studio est ouvert)\n  Casque sur le réseau : npm run serve:lan\n${common}`);
+        console.log(`\nCockpit intuitif — serveur local (ce PC)\n  Ouvrir : ${url}   (agent VIK automatique si le studio est ouvert)
+  Vue spectateur : ${url}?spectateur\n  Casque sur le réseau : npm run serve:lan\n${common}`);
         return;
       }
       const addrs = lanAddresses();
-      console.log(`\nCockpit intuitif — mode RÉSEAU (HTTPS)\n  Dans le casque (même réseau que ce PC), ouvrir :\n${addrs.map((a) => `    https://${a}:${port}/prototype-starter/?k=${token}`).join('\n') || '    (aucune adresse réseau trouvée)'}\n  Première fois : le navigateur signale un certificat non reconnu → « Paramètres avancés » → « Continuer ».\n  Windows peut demander d'autoriser Node.js sur le réseau privé : accepter.\n  Sur ce PC : https://localhost:${port}/prototype-starter/?k=${token}\n${common}`);
+      console.log(`\nCockpit intuitif — mode RÉSEAU (HTTPS)\n  Dans le casque (même réseau que ce PC), ouvrir :\n${addrs.map((a) => `    https://${a}:${port}/prototype-starter/?k=${token}`).join('\n') || '    (aucune adresse réseau trouvée)'}\n  Première fois : le navigateur signale un certificat non reconnu → « Paramètres avancés » → « Continuer ».\n  Windows peut demander d'autoriser Node.js sur le réseau privé : accepter.\n  Sur ce PC : https://localhost:${port}/prototype-starter/?k=${token}
+  Vue spectateur (vidéoprojecteur, ce PC) : https://localhost:${port}/prototype-starter/?spectateur&k=${token}\n${common}`);
     })
     .catch((err) => {
       console.error(err.code === 'EADDRINUSE' ? `Port ${port} déjà utilisé : définir PORT (PowerShell : $env:PORT=8001)` : err);

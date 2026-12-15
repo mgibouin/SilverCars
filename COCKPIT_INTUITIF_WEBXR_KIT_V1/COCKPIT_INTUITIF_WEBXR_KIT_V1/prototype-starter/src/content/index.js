@@ -6,7 +6,13 @@ import { INVENTORY } from './inventory.data.js';
 import { INTENTS, ACTIVATION_VERBS, QUICK_PHRASES } from './intents.fr.js';
 import { TIMINGS } from './timings.js';
 import { ENVIRONMENT } from './environment.js';
-import { LED_ALERTS, LED_ZONES } from './led.fr.js';
+import { LED_ALERTS, LED_GLIDE, LED_ZONES } from './led.fr.js';
+import { LED_TIMELINE } from './ledTimeline.fr.js';
+import { CAR_SOUNDS, MANUAL_INDICATOR } from './car.fr.js';
+import { SPEED } from './speed.data.js';
+import { STEERING } from './steering.data.js';
+import { ROUTE } from './route.fr.js';
+import { DETECTION } from './detection.fr.js';
 
 export const CONTENT = Object.freeze({
   texts: TEXTS,
@@ -21,4 +27,12 @@ export const CONTENT = Object.freeze({
   environment: ENVIRONMENT,
   ledAlerts: LED_ALERTS,
   ledZones: LED_ZONES,
+  ledTimeline: LED_TIMELINE,
+  ledGlide: LED_GLIDE,
+  carSounds: CAR_SOUNDS,
+  manualIndicator: MANUAL_INDICATOR,
+  speed: SPEED,
+  steering: STEERING,
+  route: ROUTE,
+  detection: DETECTION,
 });
